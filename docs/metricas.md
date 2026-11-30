@@ -28,29 +28,32 @@ Os comandos abaixo rodam dentro do contêiner do Sail, que já tem PHP 8.5, Comp
 
    O `sail bash` cria a pasta com o usuário `sail`, o mesmo que roda o Composer. Criada com `sail exec`, ela ficaria do `root` e o Composer não conseguiria escrever nela.
 
-2. Ir para o commit medido. Para o "Antes":
+2. Extrair o commit medido para uma pasta temporária. Assim não é preciso trocar de branch, e alterações locais não atrapalham. Para o "Antes":
 
    ```bash
-   git switch --detach 6e62b3e
+   mkdir -p storage/metricas-antes
+   git archive 6e62b3e app public/static/custom/js resources/views | tar -x -C storage/metricas-antes
    ```
+
+   A pasta fica dentro do projeto porque o contêiner só enxerga a pasta do projeto. Para o "Depois", troque `6e62b3e` pelo commit do `master` final.
 
 3. Medir:
 
    ```bash
-   sail php /tmp/metricas/vendor/bin/phploc app
-   sail php /tmp/metricas/vendor/bin/pdepend --summary-xml=storage/pdepend.xml app
-   sail php /tmp/metricas/vendor/bin/phpmd analyze app --format text --ruleset codesize --ruleset design
-   sail npx -y jscpd@5.4.3 app --min-tokens 50
-   sail npx -y jscpd@5.4.3 public/static/custom/js --min-tokens 50
-   sail npx -y jscpd@5.4.3 resources/views --min-tokens 50
+   sail php /tmp/metricas/vendor/bin/phploc storage/metricas-antes/app
+   sail php /tmp/metricas/vendor/bin/pdepend --summary-xml=/tmp/metricas/pdepend.xml storage/metricas-antes/app
+   sail php /tmp/metricas/vendor/bin/phpmd analyze storage/metricas-antes/app --format text --ruleset codesize --ruleset design
+   sail npx -y jscpd@5.4.3 storage/metricas-antes/app --min-tokens 50
+   sail npx -y jscpd@5.4.3 storage/metricas-antes/public/static/custom/js --min-tokens 50
+   sail npx -y jscpd@5.4.3 storage/metricas-antes/resources/views --min-tokens 50
    ```
 
-   O `storage/pdepend.xml` tem os números por classe e por método (atributos `ccn`, `npath`, `loc`, `eloc`, `ca`, `ce` e `cbo`). As tabelas abaixo saíram dele.
+   O `/tmp/metricas/pdepend.xml` fica dentro do contêiner (leia com `sail bash -c 'cat /tmp/metricas/pdepend.xml'`) e tem os números por classe e por método (atributos `ccn`, `ccn2`, `npath`, `loc`, `eloc`, `ca`, `ce` e `cbo`). As tabelas abaixo saíram dele. O PHPMD termina com código de saída 2 quando encontra violações, o que é esperado.
 
-4. Voltar para o `master`:
+4. Apagar a pasta temporária, para ela não entrar num commit por engano:
 
    ```bash
-   git switch master
+   rm -rf storage/metricas-antes
    ```
 
 O que foi medido: `app/` (PHP), `public/static/custom/js/` (o JavaScript do sistema, sem as bibliotecas de terceiros) e `resources/views/` (Blade e templates Underscore). Ficaram de fora `vendor/`, `tests/`, `database/` e as bibliotecas em `public/static/scripts/` e `public/static/bootstrap/`, porque não são código do grupo ou não são o alvo da refatoração.
@@ -71,15 +74,17 @@ O que foi medido: `app/` (PHP), `public/static/custom/js/` (o JavaScript do sist
 
 ### Complexidade (phploc e PHP Depend, `app/`)
 
-Complexidade ciclomática (CCN) é o número de caminhos independentes dentro de um método: cada `if`, `for`, `while`, `case`, `&&` e `||` soma um. NPath é o número de caminhos possíveis de execução, que cresce de forma multiplicativa quando há decisões em sequência.
+Complexidade ciclomática (CCN) é o número de caminhos independentes dentro de um método: começa em 1, e cada `if`, `elseif`, `for`, `foreach`, `while`, `case`, `catch` e `?:` soma um. Esta é a CCN do PHP Depend (atributo `ccn`), que não conta `&&` e `||`; a variante que conta é a `ccn2`. Neste código as duas só diferem em `BaseController::sortQuery` (5 e 6, por causa de um `&&`). NPath é o número de caminhos possíveis de execução, que cresce de forma multiplicativa quando há decisões em sequência.
 
-| Métrica | Valor |
-|---|---|
-| CCN média por método | 1,67 |
-| CCN máxima de um método | 6 |
-| CCN total (soma de todos os métodos) | 82 |
+| Métrica | Valor | Ferramenta |
+|---|---|---|
+| CCN total (soma dos 45 métodos) | 82 | PHP Depend (`ccn`) |
+| CCN média por método | 1,82 (82 ÷ 45) | PHP Depend (`ccn`) |
+| CCN máxima de um método | 6 | PHP Depend e phploc |
 
-Os métodos mais complexos:
+O phploc também informa uma média, de 1,67, mas calcula de outro jeito. Para comparar Antes e Depois, use sempre a mesma linha da mesma ferramenta.
+
+Todos os métodos com CCN 3 ou mais:
 
 | Método | CCN | NPath | Linhas | Linhas executáveis |
 |---|---:|---:|---:|---:|
@@ -89,8 +94,11 @@ Os métodos mais complexos:
 | `BaseController::sortQuery` | 5 | 6 | 16 | 15 |
 | `BooksController::edit` | 4 | 8 | 55 | 41 |
 | `AccountController::postSignIn` | 4 | 6 | 36 | 27 |
+| `BaseController::paginateQuery` | 3 | 4 | 12 | 11 |
 | `StudentController::postRegistration` | 3 | 3 | 38 | 33 |
 | `AccountController::postCreate` | 3 | 3 | 32 | 25 |
+| `BooksController::show` | 3 | 3 | 23 | 17 |
+| `BaseController::filterQuery` | 3 | 3 | 9 | 8 |
 
 ### Acoplamento (PHP Depend, `app/`)
 
@@ -128,7 +136,7 @@ Ao comparar com o "Depois", olhe o número de clones e de linhas duplicadas, e n
 
 Onde a duplicação aparece:
 
-- **PHP:** quase toda entre `BooksController` e `StudentController`, nos blocos de comentário padrão dos métodos de resource (`@param int $id`, `@return Response`), nos métodos vazios (`update`, `destroy`) e na lista de `use` no topo dos arquivos. É duplicação de esqueleto, não de regra de negócio.
+- **PHP:** dos 10 clones, 6 são entre `BooksController` e `StudentController`, 3 são dentro do próprio `BooksController` e 1 é a lista de `use` no topo de `BooksController` e `LogController`. São blocos de comentário padrão dos métodos de resource (`@param int $id`, `@return Response`), métodos vazios (como `update` e `destroy`) e o começo dos métodos `render*`, que criam um `new HomeController`. É duplicação de esqueleto, não de regra de negócio.
 - **JavaScript:** a mesma chamada AJAX com alerta de erro e opacidade repetida em cada tela; `script.mainpage.js` e `script.searchbook.js` repetem a busca de livros; `script.students.js` e `script.student-approval.js` repetem a listagem de estudantes. O helper de AJAX criado no T0 é o ponto de partida para remover isso nas tarefas da Fase 2.
 - **Blade:** `account/index` e `layout/index` repetem o `<head>` e os `<script>` (29 e 17 linhas); `panel/approval` e `panel/students` repetem o filtro (34 linhas); os templates `allstudents_show` e `approvalstudents_show` são quase iguais (35 linhas).
 
