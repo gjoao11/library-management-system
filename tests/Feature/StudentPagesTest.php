@@ -56,7 +56,8 @@ class StudentPagesTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder([
                 '<tr data-student-id="<%- obj.student_id %>">',
-                'var student_year = obj.year.toString();',
+                '<td><%- obj.first_name %></td>',
+                '<td><%- obj.last_name %></td>',
                 '<td><%- obj.roll_num %>/<%- student_branch %>/<%- student_year %></td>',
                 '<td><%- student_category %></td>',
                 'data-status="1">Approve</a>',
@@ -73,6 +74,8 @@ class StudentPagesTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder([
                 '<tr data-student-id="<%- obj.student_id %>">',
+                '<td><%- obj.first_name %></td>',
+                '<td><%- obj.last_name %></td>',
                 '<td><%- student_category %></td>',
                 '<td><%- obj.email_id %></td>',
                 '<td><%- obj.books_issued %></td>',
@@ -84,10 +87,13 @@ class StudentPagesTest extends TestCase
     public function test_registration_form_starts_without_a_selected_branch_or_category(): void
     {
         Branch::factory()->count(2)->create();
+        StudentCategories::factory()->count(2)->create();
 
         $this->get('/student-registration')
             ->assertOk()
-            ->assertDontSee(' selected>', false);
+            ->assertSee('<select class="span4" style="margin-bottom: 0;" name="category">', false)
+            ->assertSee('<option value="', false)
+            ->assertDontSee('selected', false);
     }
 
     public function test_registration_form_keeps_the_chosen_branch_and_category_after_an_error(): void
@@ -96,15 +102,27 @@ class StudentPagesTest extends TestCase
         $branches = Branch::factory()->count(3)->create();
         $categories = StudentCategories::factory()->count(3)->create();
 
-        $this->followingRedirects()
+        $html = $this->followingRedirects()
             ->post('/student-registration', [
                 'first' => 'Ana Maria',
                 'branch' => (string) $branches[1]->id,
                 'category' => (string) $categories[2]->cat_id,
             ])
             ->assertOk()
-            ->assertSee('<option value="'.$branches[1]->id.'" selected>', false)
-            ->assertSee('<option value="'.$categories[2]->cat_id.'" selected>', false)
-            ->assertSee('<option value="'.$branches[0]->id.'" >', false);
+            ->getContent();
+
+        $this->assertSame([(string) $branches[1]->id], $this->selectedValues($html, 'branch'));
+        $this->assertSame([(string) $categories[2]->cat_id], $this->selectedValues($html, 'category'));
+    }
+
+    /**
+     * Valores das opções marcadas como selected dentro do <select name="...">.
+     */
+    private function selectedValues(string $html, string $name): array
+    {
+        $this->assertSame(1, preg_match('/<select[^>]*name="'.$name.'"[^>]*>(.*?)<\/select>/s', $html, $select));
+        preg_match_all('/<option value="([^"]*)"\s+selected>/', $select[1], $selected);
+
+        return $selected[1];
     }
 }
