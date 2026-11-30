@@ -22,13 +22,8 @@ class StudentController extends BaseController
 
     public function index()
     {
-        $conditions = [
-            'approved' => 0,
-            'rejected' => 0,
-        ];
-
         $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year')
-            ->where($conditions)
+            ->pending()
             ->orderBy('student_id');
 
         $this->filterQuery($students);
@@ -39,13 +34,8 @@ class StudentController extends BaseController
 
     public function create()
     {
-        $conditions = [
-            'approved' => 1,
-            'rejected' => 0,
-        ];
-
         $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
-            ->where($conditions)
+            ->approved()
             ->orderBy('student_id');
 
         $this->filterQuery($students);
