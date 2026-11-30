@@ -125,6 +125,46 @@ class StudentTest extends TestCase
             ->assertJsonPath('issued_books.0.issued_at', '20-Nov');
     }
 
+    public function test_show_approved_student_has_exactly_these_keys_in_this_order(): void
+    {
+        $this->actingAsLibrarian();
+        $student = Student::factory()->create(['books_issued' => 1]);
+        Logs::factory()->create(['student_id' => $student->student_id]);
+
+        $json = $this->ajax()->get("/student/{$student->student_id}")->assertOk()->json();
+
+        $this->assertSame(
+            ['student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'books_issued', 'email_id', 'created_at', 'updated_at', 'issued_books'],
+            array_keys($json),
+        );
+        $this->assertSame(['book_issue_id', 'issued_at', 'name'], array_keys($json['issued_books'][0]));
+    }
+
+    public function test_show_lists_as_many_loans_as_books_issued_says(): void
+    {
+        // Herdado do legado: o limite é o books_issued, não os empréstimos em aberto.
+        $this->actingAsLibrarian();
+        $student = Student::factory()->create(['books_issued' => 2]);
+        $loans = Logs::factory()->count(3)->create(['student_id' => $student->student_id]);
+
+        $issued = $this->ajax()->get("/student/{$student->student_id}")->assertOk()->json('issued_books');
+
+        $this->assertCount(2, $issued);
+        $this->assertEmpty(array_diff(array_column($issued, 'book_issue_id'), $loans->pluck('book_issue_id')->all()));
+    }
+
+    public function test_show_approved_student_without_books_issued_lists_no_loans(): void
+    {
+        $this->actingAsLibrarian();
+        $student = Student::factory()->create(['books_issued' => 0]);
+        Logs::factory()->create(['student_id' => $student->student_id]);
+
+        $this->ajax()->get("/student/{$student->student_id}")
+            ->assertOk()
+            ->assertExactJsonStructure(['student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'books_issued', 'email_id', 'created_at', 'updated_at', 'issued_books'])
+            ->assertJsonPath('issued_books', []);
+    }
+
     public function test_show_unknown_student_returns_500_with_message(): void
     {
         $this->actingAsLibrarian();
@@ -154,6 +194,14 @@ class StudentTest extends TestCase
         $this->ajax()->put("/student/{$student->student_id}", ['flag' => '0'])->assertOk();
 
         $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 1]);
+    }
+
+    public function test_update_unknown_student_returns_404_even_without_flag(): void
+    {
+        // Procura o aluno antes de validar o flag, como antes: aluno inexistente é 404.
+        $this->actingAsLibrarian();
+
+        $this->ajax()->put('/student/999')->assertNotFound();
     }
 
     public function test_public_registration_creates_pending_student(): void
