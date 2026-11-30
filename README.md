@@ -12,7 +12,7 @@ Este repositório é um fork de [prabhakar267/library-management-system](https:/
 | Ambiente | instalação manual (XAMPP, mcrypt) | Docker (Laravel Sail) |
 | Testes | nenhum | testes de caracterização + CI |
 
-O front-end permanece inalterado: Bootstrap 2, jQuery 1.9 e templates Underscore.js.
+No front-end, o jQuery foi atualizado do 1.9.1 para o 3.8.0 e o Underscore.js do 1.8.3 para o 1.13.8, e o jQuery UI, que nenhuma tela usava, foi removido. O Bootstrap 2.2.2 continua, e o visual e o comportamento das telas permanecem os mesmos. Os detalhes estão em [`docs/mudancas-bibliotecas.md`](docs/mudancas-bibliotecas.md).
 
 ## Pré-requisitos
 
