@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 class BaseController extends Controller
 {
     protected $filter_params = [];
+
     /*
      * Apply filters based on Get parameters to index queries
      */
