@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StudentRegistrationRequest;
 use App\Models\Books;
 use App\Models\Branch;
 use App\Models\Issue;
@@ -9,7 +10,6 @@ use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class StudentController extends BaseController
 {
@@ -175,42 +175,19 @@ class StudentController extends BaseController
         return view('public.registration');
     }
 
-    public function postRegistration(Request $request)
+    public function postRegistration(StudentRegistrationRequest $request)
     {
+        Student::create([
+            'first_name' => $request->input('first'),
+            'last_name' => $request->input('last'),
+            'category' => $request->input('category'),
+            'roll_num' => $request->input('rollnumber'),
+            'branch' => $request->input('branch'),
+            'year' => $request->input('year'),
+            'email_id' => $request->input('email'),
+        ]);
 
-        $validator = Validator::make(
-            $request->all(),
-            [
-                'first' => 'required|alpha',
-                'last' => 'required|alpha',
-                'rollnumber' => 'required|integer',
-                'branch' => 'required|between:0,10',
-                'year' => 'required|integer',
-                'email' => 'required|email',
-                'category' => 'required|between:0,5',
-            ]
-        );
-
-        if ($validator->fails()) {
-            return redirect()->route('student-registration')
-                ->withErrors($validator)
-                ->withInput();   // fills the field with the old inputs what were correct
-
-        } else {
-            $student = Student::create([
-                'first_name' => $request->input('first'),
-                'last_name' => $request->input('last'),
-                'category' => $request->input('category'),
-                'roll_num' => $request->input('rollnumber'),
-                'branch' => $request->input('branch'),
-                'year' => $request->input('year'),
-                'email_id' => $request->input('email'),
-            ]);
-
-            if ($student) {
-                return redirect()->route('student-registration')
-                    ->with('global', 'Your request has been raised, you will be soon approved!');
-            }
-        }
+        return redirect()->route('student-registration')
+            ->with('global', 'Your request has been raised, you will be soon approved!');
     }
 }
