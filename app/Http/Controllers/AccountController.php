@@ -81,7 +81,8 @@ class AccountController extends BaseController
     // ## Sign Out
     public function postSignOut()
     {
-    Auth::logout();
-    return redirect()->route('home');
+        Auth::logout();
+
+        return redirect()->route('home');
     }
 }

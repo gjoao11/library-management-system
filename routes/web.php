@@ -84,6 +84,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/issue-log/{id}/return', [LogController::class, 'returnCopy'])->name('issue-log-return');
 
     // Sign out (POST)
-Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
+    Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
 
 });
