@@ -62,6 +62,20 @@ class StudentTest extends TestCase
             ->assertJsonPath('0.student_id', $inBranch->student_id);
     }
 
+    public function test_pending_listing_filters_by_branch(): void
+    {
+        $this->actingAsLibrarian();
+        $branch = Branch::factory()->create();
+        $inBranch = Student::factory()->pending()->create(['branch' => $branch->id]);
+        Student::factory()->pending()->create();
+        Student::factory()->create(['branch' => $branch->id]);
+
+        $this->ajax()->get('/student?branch='.$branch->id)
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.student_id', $inBranch->student_id);
+    }
+
     public function test_show_pending_student(): void
     {
         $this->actingAsLibrarian();

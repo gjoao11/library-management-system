@@ -17,15 +17,18 @@ class StudentModelTest extends TestCase
         $pending = Student::factory()->pending()->create();
         Student::factory()->create();
         Student::factory()->rejected()->create();
+        Student::factory()->create(['approved' => 1, 'rejected' => 1]);
 
         $this->assertSame([$pending->student_id], Student::pending()->pluck('student_id')->all());
     }
 
     public function test_approved_scope_returns_only_approved_students(): void
     {
+        // Aprovado e depois rejeitado não conta como aprovado, como no where antigo.
         $approved = Student::factory()->create();
         Student::factory()->pending()->create();
         Student::factory()->rejected()->create();
+        Student::factory()->create(['approved' => 1, 'rejected' => 1]);
 
         $this->assertSame([$approved->student_id], Student::approved()->pluck('student_id')->all());
     }
@@ -40,12 +43,19 @@ class StudentModelTest extends TestCase
         $this->assertTrue($student->studentCategory->is($category));
     }
 
-    public function test_relations_do_not_replace_the_id_columns(): void
+    public function test_loaded_relations_do_not_replace_the_id_columns_in_json(): void
     {
-        // O front lê "branch" e "category" como IDs no JSON das listagens.
-        $student = Student::factory()->create()->load('studentBranch', 'studentCategory');
+        // O front lê "branch" e "category" como IDs no JSON das listagens. Uma
+        // relação carregada com o mesmo nome sobrescreveria essas chaves.
+        $branch = Branch::factory()->create();
+        $category = StudentCategories::factory()->create();
+        $created = Student::factory()->create(['branch' => $branch->id, 'category' => $category->cat_id]);
 
-        $this->assertIsInt($student->branch);
-        $this->assertIsInt($student->category);
+        $json = Student::with('studentBranch', 'studentCategory')->find($created->student_id)->toArray();
+
+        $this->assertSame($branch->id, $json['branch']);
+        $this->assertSame($category->cat_id, $json['category']);
+        $this->assertSame($branch->id, $json['student_branch']['id']);
+        $this->assertSame($category->cat_id, $json['student_category']['cat_id']);
     }
 }
