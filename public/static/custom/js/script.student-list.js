@@ -1,0 +1,54 @@
+// Listagem de estudantes com os filtros de curso, categoria e ano. Usada nas
+// telas de aprovação (script.student-approval.js) e de aprovados
+// (script.students.js), que antes repetiam este código inteiro.
+var studentList = (function(){
+
+    // Mesma URL de antes: o curso sempre vai; ano e categoria só quando não
+    // estão em "All" (valor 0).
+    function filtersQuery() {
+        var query = 'branch=' + $('#branch_select').val();
+
+        if ($('#year_select').val() != 0) {
+            query += '&year=' + $('#year_select').val();
+        }
+
+        if ($('#category_select').val() != 0) {
+            query += '&category=' + $('#category_select').val();
+        }
+
+        return query;
+    }
+
+    function load(options) {
+        var table = $(options.table),
+            rowTemplate = _.template($(options.template).html());
+
+        return ajaxHelper.request({
+            url: options.url + '?' + filtersQuery(),
+            loading: table,
+            alertTarget: table.parents('.module-body'),
+            success: function(data) {
+                if ($.isEmptyObject(data)) {
+                    table.html('<tr><td colspan="99">' + options.emptyMessage + '</td></tr>');
+                    return;
+                }
+
+                table.html('');
+                for (var student in data) {
+                    table.append(rowTemplate(data[student]));
+                }
+            }
+        });
+    }
+
+    function reloadOnFilterChange(reload) {
+        $('#branch_select, #category_select, #year_select').change(function() {
+            reload();
+        });
+    }
+
+    return {
+        load: load,
+        reloadOnFilterChange: reloadOnFilterChange
+    };
+})();
