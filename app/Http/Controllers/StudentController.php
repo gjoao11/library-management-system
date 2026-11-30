@@ -2,13 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DomainNotFoundException;
 use App\Http\Requests\StudentRegistrationRequest;
-use App\Models\Books;
-use App\Models\Branch;
-use App\Models\Issue;
-use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Services\StudentService;
 use Illuminate\Http\Request;
 
 class StudentController extends BaseController
@@ -60,55 +57,12 @@ class StudentController extends BaseController
      * @param  int  $id
      * @return Response
      */
-    public function show($id)
+    public function show(StudentService $students, $id)
     {
-        $student = Student::find($id);
-        if ($student == null) {
-            throw new \Exception('Invalid Student ID');
+        $student = $students->show($id);
+        if ($student === null) {
+            throw new DomainNotFoundException('Invalid Student ID');
         }
-
-        $student->year = (int) substr($student->year, 2, 4);
-
-        $student_category = StudentCategories::find($student->category);
-        $student->category = $student_category->category;
-
-        $student_branch = Branch::find($student->branch);
-        $student->branch = $student_branch->branch;
-
-        if ($student->rejected == 1) {
-            unset($student->approved);
-            unset($student->books_issued);
-            $student->rejected = (bool) $student->rejected;
-
-            return $student;
-        }
-
-        if ($student->approved == 0) {
-            unset($student->rejected);
-            unset($student->books_issued);
-            $student->approved = (bool) $student->approved;
-
-            return $student;
-        }
-
-        unset($student->rejected);
-        unset($student->approved);
-
-        $student_issued_books = Logs::select('book_issue_id', 'issued_at')
-            ->where('student_id', '=', $id)
-            ->orderBy('created_at', 'desc')
-            ->take($student->books_issued)
-            ->get();
-
-        foreach ($student_issued_books as $issued_book) {
-            $issue = Issue::find($issued_book->book_issue_id);
-            $book = Books::find($issue->book_id);
-            $issued_book->name = $book->title;
-
-            $issued_book->issued_at = date('d-M', $issued_book->issued_at);
-        }
-
-        $student->issued_books = $student_issued_books;
 
         return $student;
     }
@@ -132,9 +86,11 @@ class StudentController extends BaseController
      */
     public function update(Request $request, $id)
     {
-        $flag = (bool) $request->input('flag');
-
         $student = Student::findOrFail($id);
+
+        // A tela de aprovação manda 1 (aprovar) ou 0 (rejeitar). Antes, qualquer
+        // outro valor virava booleano e podia rejeitar o aluno sem querer.
+        $flag = (bool) $request->validate(['flag' => 'required|in:0,1'])['flag'];
 
         if ($flag) {
             // if student is approved
