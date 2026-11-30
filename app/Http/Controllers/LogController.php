@@ -4,12 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\DomainNotFoundException;
 use App\Models\Books;
-use App\Models\Issue;
 use App\Models\Logs;
-use App\Models\Student;
 use App\Services\IssueBookService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class LogController extends BaseController
 {
@@ -52,11 +49,15 @@ class LogController extends BaseController
 
     public function store(Request $request)
     {
-        $data = $request->input('data');
-        $bookID = $data['bookID'];
-        $studentID = $data['studentID'];
+        $validated = $request->validate([
+            'data.bookID' => ['required', 'integer'],
+            'data.studentID' => ['required', 'integer'],
+        ]);
 
-        (new IssueBookService)->issue($bookID, $studentID);
+        (new IssueBookService)->issue(
+            (int) $validated['data']['bookID'],
+            (int) $validated['data']['studentID']
+        );
 
         return 'Successfully Issued';
     }
@@ -66,47 +67,13 @@ class LogController extends BaseController
         //
     }
 
-    public function edit($id)
-    {
-        // A devolução foi movida para POST /issue-log/{id}/return
-        // (ver returnCopy). Este endpoint GET não faz mais devoluções.
-        throw new DomainNotFoundException('Use POST /issue-log/{id}/return para devoluções');
-    }
-
     public function returnCopy($id)
     {
-        $conditions = [
-            'book_issue_id' => $id,
-            'return_time' => 0,
-        ];
-
-        $log = Logs::where($conditions)
-            ->first();
-
-        if (! $log) {
+        if (! ctype_digit((string) $id)) {
             throw new DomainNotFoundException('Invalid Book ID entered or book already returned');
         }
 
-        $log_id = $log->id;
-        $student_id = $log->student_id;
-        $issue_id = $log->book_issue_id;
-
-        DB::transaction(function () use ($log_id, $student_id, $issue_id) {
-            // change log status by changing return time
-            $log_change = Logs::find($log_id);
-            $log_change->return_time = time();
-            $log_change->save();
-
-            // decrease student book issue counter
-            $student = Student::find($student_id);
-            $student->books_issued = $student->books_issued - 1;
-            $student->save();
-
-            // change issue availability status
-            $issue = Issue::find($issue_id);
-            $issue->available_status = 1;
-            $issue->save();
-        });
+        (new IssueBookService)->returnCopy((int) $id);
 
         return 'Successfully returned';
     }

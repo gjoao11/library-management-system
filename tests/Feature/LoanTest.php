@@ -101,6 +101,13 @@ class LoanTest extends TestCase
             ->assertJsonPath('message', 'Book not available for issue');
     }
 
+    public function test_does_not_issue_with_non_numeric_ids(): void
+    {
+        $this->ajax()->post('/issue-log', [
+            'data' => ['bookID' => 'abc', 'studentID' => 'xyz'],
+        ])->assertUnprocessable();
+    }
+
     public function test_returns_lent_copy(): void
     {
         // A devolução é feita por POST (/issue-log/{id}/return), com o id do

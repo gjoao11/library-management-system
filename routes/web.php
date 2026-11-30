@@ -78,7 +78,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/currently-issued', [LogController::class, 'renderLogs'])->name('currently-issued');
 
     // Main Logs Controlller resource
-    Route::resource('issue-log', LogController::class);
+    Route::resource('issue-log', LogController::class)->except(['edit']);
 
     // Devolução de exemplar via POST (substitui o GET /issue-log/{id}/edit)
     Route::post('/issue-log/{id}/return', [LogController::class, 'returnCopy'])->name('issue-log-return');

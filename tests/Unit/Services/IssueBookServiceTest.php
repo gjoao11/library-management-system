@@ -5,6 +5,7 @@ namespace Tests\Unit\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
 use App\Models\Issue;
+use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use App\Services\IssueBookService;
@@ -94,5 +95,27 @@ class IssueBookServiceTest extends TestCase
 
         $this->assertSame(0, $student->fresh()->books_issued);
         $this->assertDatabaseCount('book_issue_log', 0);
+    }
+
+    public function test_returns_lent_copy(): void
+    {
+        $student = Student::factory()->create(['books_issued' => 1]);
+        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+
+        (new IssueBookService)->returnCopy($log->book_issue_id);
+
+        $this->assertNotSame('0', $log->fresh()->return_time);
+        $this->assertSame(1, Issue::find($log->book_issue_id)->available_status);
+        $this->assertSame(0, $student->fresh()->books_issued);
+    }
+
+    public function test_throws_when_returning_copy_that_is_not_lent(): void
+    {
+        $copy = Issue::factory()->create();
+
+        $this->expectException(DomainNotFoundException::class);
+        $this->expectExceptionMessage('Invalid Book ID entered or book already returned');
+
+        (new IssueBookService)->returnCopy($copy->issue_id);
     }
 }

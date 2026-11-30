@@ -51,14 +51,41 @@ class IssueBookService
             $log->save();
 
             // mudando a disponibilidade do exemplar
-            $copy = Issue::find($issueId);
             $copy->available_status = 0;
             $copy->save();
 
             // aumentando número de livros emitidos pelo estudante
-            $student = Student::find($studentId);
             $student->books_issued = $student->books_issued + 1;
             $student->save();
+        });
+    }
+
+    public function returnCopy(int $issueId): void
+    {
+        DB::transaction(function () use ($issueId) {
+            $log = Logs::where([
+                'book_issue_id' => $issueId,
+                'return_time' => 0,
+            ])->lockForUpdate()->first();
+
+            if (! $log) {
+                throw new DomainNotFoundException('Invalid Book ID entered or book already returned');
+            }
+
+            $log->return_time = time();
+            $log->save();
+
+            $student = Student::lockForUpdate()->find($log->student_id);
+            if ($student) {
+                $student->books_issued = $student->books_issued - 1;
+                $student->save();
+            }
+
+            $copy = Issue::lockForUpdate()->find($log->book_issue_id);
+            if ($copy) {
+                $copy->available_status = 1;
+                $copy->save();
+            }
         });
     }
 }
