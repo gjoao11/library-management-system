@@ -10,35 +10,22 @@ use Illuminate\Http\Request;
 
 class StudentController extends BaseController
 {
-    public function __construct()
-    {
-
-        $this->filter_params = ['branch', 'year', 'category'];
-
-    }
-
     public function index()
     {
-        $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year')
+        return Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year')
             ->pending()
-            ->orderBy('student_id');
-
-        $this->filterQuery($students);
-        $students = $students->get();
-
-        return $students;
+            ->filterFromRequest(['branch', 'year', 'category'])
+            ->orderBy('student_id')
+            ->get();
     }
 
     public function create()
     {
-        $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
+        return Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
             ->approved()
-            ->orderBy('student_id');
-
-        $this->filterQuery($students);
-        $students = $students->get();
-
-        return $students;
+            ->filterFromRequest(['branch', 'year', 'category'])
+            ->orderBy('student_id')
+            ->get();
     }
 
     public function show(StudentService $students, $id)
