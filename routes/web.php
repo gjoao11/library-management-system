@@ -47,8 +47,8 @@ Route::middleware('guest')->group(function () {
 
 });
 
-// Main books Controlller left public so that it could be used without logging in too
-Route::resource('books', BooksController::class);
+// Leituras do catálogo ficam públicas: a busca pública de livros (/book) usa o show
+Route::resource('books', BooksController::class)->only(['index', 'show', 'edit']);
 
 // Authenticated group
 Route::middleware('auth')->group(function () {
@@ -61,6 +61,9 @@ Route::middleware('auth')->group(function () {
 
     // Render All Books panel
     Route::get('/all-books', [BooksController::class, 'renderAllBooks'])->name('all-books');
+
+    // Cadastro de livros (POST /books), só para o bibliotecário logado
+    Route::resource('books', BooksController::class)->only(['store']);
 
     // Students
     Route::get('/registered-students', [StudentController::class, 'renderStudents'])->name('registered-students');

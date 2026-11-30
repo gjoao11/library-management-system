@@ -42,7 +42,7 @@ var ajaxHelper = (function(){
         delete settings.loading;
         delete settings.alertTarget;
 
-        // Primeiro: se devolver false, o jQuery 1.9.1 aborta sem chamar error/complete.
+        // Primeiro: se devolver false, o jQuery 3.8.0 (como o 1.9.1) aborta sem chamar error/complete.
         settings.beforeSend = function() {
             if (onBeforeSend && onBeforeSend.apply(this, arguments) === false) {
                 return false;
