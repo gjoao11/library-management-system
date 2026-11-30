@@ -9,6 +9,7 @@ use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -195,6 +196,29 @@ class StudentTest extends TestCase
         $this->ajax()->put("/student/{$student->student_id}", ['flag' => '0'])->assertOk();
 
         $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 1]);
+    }
+
+    public static function invalidFlags(): array
+    {
+        return [
+            'sem flag' => [[]],
+            'texto' => [['flag' => 'abc']],
+            'número fora de 0 e 1' => [['flag' => '2']],
+        ];
+    }
+
+    #[DataProvider('invalidFlags')]
+    public function test_update_with_invalid_flag_returns_422_and_changes_nothing(array $data): void
+    {
+        // Mudança de propósito (M1): antes, "abc" aprovava e a falta do flag rejeitava.
+        $this->actingAsLibrarian();
+        $student = Student::factory()->pending()->create();
+
+        $this->ajax()->put("/student/{$student->student_id}", $data)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('flag');
+
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
     }
 
     public function test_update_unknown_student_returns_404_even_without_flag(): void

@@ -86,9 +86,11 @@ class StudentController extends BaseController
      */
     public function update(Request $request, $id)
     {
-        $flag = (bool) $request->input('flag');
-
         $student = Student::findOrFail($id);
+
+        // A tela de aprovação manda 1 (aprovar) ou 0 (rejeitar). Antes, qualquer
+        // outro valor virava booleano e podia rejeitar o aluno sem querer.
+        $flag = (bool) $request->validate(['flag' => 'required|in:0,1'])['flag'];
 
         if ($flag) {
             // if student is approved
