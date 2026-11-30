@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DomainNotFoundException;
 use App\Models\Books;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Exceptions\DomainNotFoundException;
 use App\Services\IssueBookService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

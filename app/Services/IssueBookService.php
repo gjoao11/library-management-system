@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
+use App\Exceptions\BusinessRuleException;
+use App\Exceptions\DomainNotFoundException;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
-use App\Exceptions\DomainNotFoundException;
-use App\Exceptions\BusinessRuleException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
