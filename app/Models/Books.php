@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Filterable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Books extends Model
 {
-    use HasFactory;
+    use Filterable, HasFactory;
 
     protected $fillable = ['book_id', 'title', 'author', 'category_id', 'description', 'added_by'];
 

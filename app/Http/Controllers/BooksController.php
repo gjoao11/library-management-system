@@ -10,23 +10,16 @@ use Illuminate\Support\Facades\Auth;
 
 class BooksController extends BaseController
 {
-    public function __construct()
-    {
-        $this->filter_params = ['category_id'];
-    }
-
     public function index()
     {
-        $book_list = Books::select('book_id', 'title', 'author', 'description', 'category_id')
+        return Books::select('book_id', 'title', 'author', 'description', 'category_id')
             ->withCount([
                 'copies as total_books',
                 'copies as available' => fn ($query) => $query->where('available_status', 1),
             ])
-            ->orderBy('book_id');
-
-        $this->filterQuery($book_list);
-
-        return $book_list->get();
+            ->filterFromRequest(['category_id'])
+            ->orderBy('book_id')
+            ->get();
     }
 
     public function store(StoreBookRequest $request, AddBookService $books)
