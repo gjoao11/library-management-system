@@ -79,7 +79,7 @@ class AccountController extends BaseController
     }
 
     // ## Sign Out
-    public function getSignOut()
+    public function postSignOut()
     {
         Auth::logout();
 
