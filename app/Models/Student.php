@@ -40,14 +40,12 @@ class Student extends Model
     /**
      * Cadastrados e ainda não aprovados nem rejeitados pelo bibliotecário.
      */
-    #[Scope]
-    protected function pending(Builder $query): void
+    public function scopePending(Builder $query): void
     {
         $query->where('approved', 0)->where('rejected', 0);
     }
 
-    #[Scope]
-    protected function approved(Builder $query): void
+    public function scopeApproved(Builder $query): void
     {
         $query->where('approved', 1)->where('rejected', 0);
     }
