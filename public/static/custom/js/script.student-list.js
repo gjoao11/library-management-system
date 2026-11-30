@@ -26,7 +26,14 @@ var studentList = (function(){
         return ajaxHelper.request({
             url: options.url + '?' + filtersQuery(),
             loading: table,
-            alertTarget: table.parents('.module-body'),
+            error: function(xhr) {
+                // readyState 0: a chamada nem chegou ao servidor (por exemplo, a
+                // página foi fechada no meio da carga). Nesse caso não há o que avisar.
+                if (xhr.readyState === 0) {
+                    return;
+                }
+                ajaxHelper.showAlert(table.parents('.module-body'), 'danger', ajaxHelper.errorMessage(xhr));
+            },
             success: function(data) {
                 if ($.isEmptyObject(data)) {
                     table.html('<tr><td colspan="99">' + options.emptyMessage + '</td></tr>');
