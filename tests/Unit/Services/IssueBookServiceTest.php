@@ -21,7 +21,7 @@ class IssueBookServiceTest extends TestCase
         $student = Student::factory()->create();
         $copy = Issue::factory()->create();
 
-        (new IssueBookService())->issue($copy->issue_id, $student->student_id);
+        (new IssueBookService)->issue($copy->issue_id, $student->student_id);
 
         $this->assertDatabaseHas('book_issue_log', [
             'book_issue_id' => $copy->issue_id,
@@ -39,7 +39,7 @@ class IssueBookServiceTest extends TestCase
         $this->expectException(DomainNotFoundException::class);
         $this->expectExceptionMessage('Invalid Student ID');
 
-        (new IssueBookService())->issue($copy->issue_id, 999);
+        (new IssueBookService)->issue($copy->issue_id, 999);
     }
 
     public function test_throws_when_student_is_not_approved(): void
@@ -50,7 +50,7 @@ class IssueBookServiceTest extends TestCase
         $this->expectException(BusinessRuleException::class);
         $this->expectExceptionMessage('Student still not approved by Admin Librarian');
 
-        (new IssueBookService())->issue($copy->issue_id, $student->student_id);
+        (new IssueBookService)->issue($copy->issue_id, $student->student_id);
     }
 
     public function test_throws_when_student_reached_category_limit(): void
@@ -60,7 +60,7 @@ class IssueBookServiceTest extends TestCase
         $copy = Issue::factory()->create();
 
         try {
-            (new IssueBookService())->issue($copy->issue_id, $student->student_id);
+            (new IssueBookService)->issue($copy->issue_id, $student->student_id);
             $this->fail('Expected BusinessRuleException was not thrown.');
         } catch (BusinessRuleException $e) {
             $this->assertSame('Student cannot issue any more books', $e->getMessage());
@@ -77,7 +77,7 @@ class IssueBookServiceTest extends TestCase
         $this->expectException(DomainNotFoundException::class);
         $this->expectExceptionMessage('Invalid Book Issue ID');
 
-        (new IssueBookService())->issue(999, $student->student_id);
+        (new IssueBookService)->issue(999, $student->student_id);
     }
 
     public function test_throws_when_copy_is_unavailable(): void
@@ -86,7 +86,7 @@ class IssueBookServiceTest extends TestCase
         $copy = Issue::factory()->unavailable()->create();
 
         try {
-            (new IssueBookService())->issue($copy->issue_id, $student->student_id);
+            (new IssueBookService)->issue($copy->issue_id, $student->student_id);
             $this->fail('Expected BusinessRuleException was not thrown.');
         } catch (BusinessRuleException $e) {
             $this->assertSame('Book not available for issue', $e->getMessage());

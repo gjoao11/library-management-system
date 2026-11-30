@@ -56,7 +56,7 @@ class LogController extends BaseController
         $bookID = $data['bookID'];
         $studentID = $data['studentID'];
 
-        (new IssueBookService())->issue($bookID, $studentID);
+        (new IssueBookService)->issue($bookID, $studentID);
 
         return 'Successfully Issued';
     }
