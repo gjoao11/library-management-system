@@ -195,4 +195,13 @@ class StudentTest extends TestCase
             ->assertSessionHasInput('last', 'Souza')
             ->assertSessionHasInput('email', 'ana@example.com');
     }
+
+    public function test_invalid_registration_redirects_even_when_the_request_asks_for_json(): void
+    {
+        // O controller antigo redirecionava sempre, mesmo em chamadas AJAX.
+        $this->ajax()
+            ->post('/student-registration', ['first' => 'Ana Maria'])
+            ->assertRedirect('/student-registration')
+            ->assertSessionHasErrors('first');
+    }
 }

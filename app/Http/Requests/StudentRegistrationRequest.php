@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Cadastro público de estudante. As regras são as mesmas de antes, inclusive
@@ -11,10 +13,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StudentRegistrationRequest extends FormRequest
 {
-    // Sem isto, o FormRequest volta para a URL anterior. O controller antigo
-    // sempre voltava para o formulário, com os erros e o que foi digitado.
-    protected $redirectRoute = 'student-registration';
-
     public function authorize(): bool
     {
         return true;
@@ -31,5 +29,18 @@ class StudentRegistrationRequest extends FormRequest
             'email' => 'required|email',
             'category' => 'required|between:0,5',
         ];
+    }
+
+    /**
+     * O controller antigo sempre voltava para o formulário, com os erros e o
+     * que foi digitado. O padrão do FormRequest volta para a URL anterior e,
+     * em chamadas AJAX ou JSON, responde 422. Lançar a exceção já com a
+     * resposta pronta mantém o redirecionamento em todos os casos.
+     */
+    protected function failedValidation(Validator $validator): void
+    {
+        throw new ValidationException($validator, redirect()->route('student-registration')
+            ->withErrors($validator)
+            ->withInput());
     }
 }
