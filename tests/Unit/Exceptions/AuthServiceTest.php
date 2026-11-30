@@ -19,7 +19,7 @@ class AuthServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->authService = new AuthService();
+        $this->authService = new AuthService;
     }
 
     public function test_valid_credentials_authenticate_user(): void

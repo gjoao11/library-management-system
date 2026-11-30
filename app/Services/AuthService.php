@@ -18,7 +18,7 @@ class AuthService
         );
 
         if (! $authenticated) {
-            throw new InvalidCredentialsException();
+            throw new InvalidCredentialsException;
         }
     }
 }
