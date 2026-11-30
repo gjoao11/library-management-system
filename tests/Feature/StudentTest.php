@@ -62,6 +62,20 @@ class StudentTest extends TestCase
             ->assertJsonPath('0.student_id', $inBranch->student_id);
     }
 
+    public function test_pending_listing_filters_by_branch(): void
+    {
+        $this->actingAsLibrarian();
+        $branch = Branch::factory()->create();
+        $inBranch = Student::factory()->pending()->create(['branch' => $branch->id]);
+        Student::factory()->pending()->create();
+        Student::factory()->create(['branch' => $branch->id]);
+
+        $this->ajax()->get('/student?branch='.$branch->id)
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.student_id', $inBranch->student_id);
+    }
+
     public function test_show_pending_student(): void
     {
         $this->actingAsLibrarian();
@@ -180,5 +194,28 @@ class StudentTest extends TestCase
             ->assertSessionHasErrors('first');
 
         $this->assertDatabaseCount('students', 0);
+    }
+
+    public function test_invalid_registration_returns_to_the_form_with_the_typed_input(): void
+    {
+        // Mesmo vindo de outra página, volta para o formulário com o que foi digitado.
+        $this->from('/book')
+            ->post('/student-registration', [
+                'first' => 'Ana Maria',
+                'last' => 'Souza',
+                'email' => 'ana@example.com',
+            ])->assertRedirect('/student-registration')
+            ->assertSessionHasErrors(['first', 'rollnumber', 'branch', 'year', 'category'])
+            ->assertSessionHasInput('last', 'Souza')
+            ->assertSessionHasInput('email', 'ana@example.com');
+    }
+
+    public function test_invalid_registration_redirects_even_when_the_request_asks_for_json(): void
+    {
+        // O controller antigo redirecionava sempre, mesmo em chamadas AJAX.
+        $this->ajax()
+            ->post('/student-registration', ['first' => 'Ana Maria'])
+            ->assertRedirect('/student-registration')
+            ->assertSessionHasErrors('first');
     }
 }
