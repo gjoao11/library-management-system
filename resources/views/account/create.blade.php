@@ -6,7 +6,7 @@
 	<div class="container">
 		<div class="row">
 			<div class="module module-login span4 offset4">
-				<form class="form-vertical" action="{{ URL::route('account-create-post') }}" method="POST">
+				<form class="form-vertical" action="{{ route('account-create-post') }}" method="POST">
 					<div class="module-head">
 						<h3>Sign Up</h3>
 					</div>
@@ -43,7 +43,7 @@
 								@csrf
 							</div>
 						</div>
-						<a href="{{ URL::route('account-sign-in') }}">Already A User?</a>
+						<a href="{{ route('account-sign-in') }}">Already A User?</a>
 					</div>
 				</form>
 			</div>
