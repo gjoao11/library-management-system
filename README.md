@@ -51,6 +51,8 @@ PHP e Composer locais **não** são necessários: tudo roda em contêineres.
    ./vendor/bin/sail up -d
    ```
 
+   O `.env.example` vem com `APP_DEBUG=false`. Para ver o erro completo localmente, basta pôr `APP_DEBUG=true` no `.env`.
+
 4. Gerar a chave da aplicação e criar o banco com os dados de demonstração:
 
    ```bash

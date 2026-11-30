@@ -8,9 +8,10 @@ use App\Models\StudentCategories;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-// Com APP_DEBUG=false, as mensagens de negócio seguem iguais, sem "Server Error".
+// Com APP_DEBUG=false, as mensagens de negócio seguem iguais e um erro inesperado não vaza detalhes.
 class BusinessMessagesWithoutDebugTest extends TestCase
 {
     use RefreshDatabase;
@@ -18,7 +19,8 @@ class BusinessMessagesWithoutDebugTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['app.debug' => false]);
+
+        Route::middleware('web')->get('/_test/server-error', fn () => throw new \RuntimeException('segredo'));
     }
 
     private function issue(int $issueId, int $studentId)
@@ -58,6 +60,13 @@ class BusinessMessagesWithoutDebugTest extends TestCase
         $this->issue($copy->issue_id, $student->student_id)
             ->assertUnprocessable()
             ->assertExactJson(['message' => 'Student cannot issue any more books']);
+    }
+
+    public function test_unexpected_error_hides_the_details(): void
+    {
+        $this->ajax()->get('/_test/server-error')
+            ->assertStatus(500)
+            ->assertExactJson(['message' => 'Server Error']);
     }
 
     public function test_wrong_password_keeps_the_message(): void
