@@ -17,6 +17,9 @@ var ajaxHelper = (function(){
     var DEFAULT_ERROR = 'Something went wrong. Please try again.';
 
     function errorMessage(xhr) {
+        if (xhr.status >= 500) {
+            return DEFAULT_ERROR;
+        }
         try {
             var body = JSON.parse(xhr.responseText);
             if (body && body.message) {
