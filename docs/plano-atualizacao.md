@@ -1,6 +1,6 @@
 # Plano de atualização tecnológica
 
-Este documento reúne o plano de atualização do sistema de biblioteca e as estratégias para sua evolução futura. Ele consolida o plano de trabalho iniciado em 27/11/2026. O texto final foi escrito depois das primeiras etapas, por isso indica a situação de cada uma e registra, na seção 6, o que mudou em relação ao previsto.
+Este documento reúne o plano de atualização do sistema de biblioteca e as estratégias para sua evolução futura. O texto final foi escrito depois das primeiras etapas, por isso indica a situação de cada uma e registra, na seção 6, o que mudou em relação ao previsto.
 
 ## 1. Objetivo e escopo
 
