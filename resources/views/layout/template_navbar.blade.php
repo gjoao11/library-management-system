@@ -12,7 +12,12 @@
                         <ul class="dropdown-menu">
                             <li><a href="https://github.com/prabhakar267/library-management-system" target="_blank">Fork on Github</a></li>
                             <li class="divider"></li>
-                            <li><a href="{{ URL::route('account-sign-out') }}">Logout</a></li>
+                            <li>
+                                <form action="{{ route('account-sign-out') }}" method="POST" class="logout-form">
+                                    @csrf
+                                    <button type="submit" class="logout-link">Logout</button>
+                                </form>
+                            </li>
                         </ul>
                     </li>
                 </ul>

@@ -39,7 +39,14 @@
         </ul>
         
         <ul class="widget widget-menu unstyled">
-            <li><a href="{{ URL::route('account-sign-out') }}"><i class="menu-icon icon-wrench"></i>Logout </a></li>
+            <li>
+                <form action="{{ route('account-sign-out') }}" method="POST" class="logout-form">
+                    @csrf
+                    <button type="submit" class="logout-link">
+                        <i class="menu-icon icon-wrench"></i>Logout
+                    </button>
+                </form>
+            </li>
         </ul>
     </div>
 </div>

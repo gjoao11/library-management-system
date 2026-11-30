@@ -90,8 +90,17 @@ class AccountTest extends TestCase
     {
         $this->actingAsLibrarian();
 
-        $this->get('/sign-out')->assertRedirect('/');
+        $this->post('/sign-out')->assertRedirect('/');
 
         $this->assertGuest();
+    }
+
+    public function test_sign_out_rejects_get_requests(): void
+    {
+        $this->actingAsLibrarian();
+
+        $this->get('/sign-out')->assertStatus(405);
+
+        $this->assertAuthenticated();
     }
 }

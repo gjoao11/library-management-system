@@ -1113,7 +1113,7 @@ border-top-left-radius: 3px;
 	padding: 0
 }
 .stream.new-update a, .stream.load-more a {
-	background: #background: #f7f7f7;;
+	background: #f7f7f7;;
 	
 	color: #555;
 	font-weight: 600;
@@ -1695,3 +1695,50 @@ filter:progid:DXImageTransform.Microsoft.gradient(startColorstr='#fff5f5f5', end
 	border-radius: 0 0 3px 0
 }
 @media(max-width:767px){body{padding:0!important}.wrapper{padding:20px 15px}}
+
+/* Logout via POST: botão com a aparência do link antigo */
+.logout-form {
+    margin: 0;
+}
+
+.logout-link {
+    display: block;
+    width: 100%;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    line-height: 20px;
+    color: inherit;
+}
+
+/* Leftbar */
+.widget-menu .logout-link {
+    background-color: #2d2b32;
+    color: #767676;
+    padding: 15px;
+    transition: all .2s ease-in-out;
+}
+
+.widget-menu .logout-link:hover {
+    background-color: #28262c;
+    color: #fafafa;
+}
+
+.widget-menu .logout-link:hover .menu-icon {
+    color: #fff;
+}
+
+/* Navbar (dropdown) */
+.navbar .dropdown-menu .logout-link {
+    color: #333;
+    padding: 10px 20px;
+}
+
+.navbar .dropdown-menu .logout-link:hover {
+    background: #f9f9f9;
+    color: #555;
+}
