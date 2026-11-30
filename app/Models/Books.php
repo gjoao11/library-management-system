@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Books extends Model
 {
@@ -19,8 +22,23 @@ class Books extends Model
 
     protected $hidden = [];
 
-    public function issues()
+    // Exemplares do livro: cada Issue é um exemplar físico, não um empréstimo.
+    public function copies(): HasMany
     {
-        return $this::count();
+        return $this->hasMany(Issue::class, 'book_id', 'book_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Categories::class, 'category_id', 'id');
+    }
+
+    // Busca por título ou autor (página inicial e busca pública).
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        $query->where(function (Builder $query) use ($term) {
+            $query->where('title', 'like', '%'.$term.'%')
+                ->orWhere('author', 'like', '%'.$term.'%');
+        });
     }
 }

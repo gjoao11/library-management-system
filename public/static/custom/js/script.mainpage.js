@@ -9,31 +9,18 @@ function loadSearchedBooks(string){
 
     table_parent_div.show();
 
-    $.ajax({
+    ajaxHelper.request({
         url : url,
+        loading : table,
         success : function(data){
             if($.isEmptyObject(data)){
                 table.html('<tr><td colspan="99">No such books found in library</td></tr>');
             } else {
                 table.html('');
-                for(var books in data) {
-                    book = data[books];
-                    console.log(book.avaliability);
-                    if(book.avaliability){
-                        book.avaliability = '<a class="btn btn-success">Available</a>';
-                    } else {
-                        book.avaliability = '<a class="btn btn-danger">Not Available</a>';
-                    }
-                    
-                    table.append(default_tpl(book));
+                for(var i = 0; i < data.length; i++) {
+                    table.append(default_tpl(data[i]));
                 }
             }
-        },
-        beforeSend : function(){
-            table.css({'opacity' : 0.4});
-        },
-        complete : function() {
-            table.css({'opacity' : 1.0});
         }
     });
 }
@@ -46,20 +33,12 @@ function loadIssue(issueID, module_box){
 
     module_box.html('');
     
-    $.ajax({
+    ajaxHelper.request({
         url : url,
+        loading : module_box,
+        alertTarget : module_box,
         success : function(data){
             module_box.append(default_tpl(data));
-        },
-        error: function(xhr, status, error){
-            var err = JSON.parse(xhr.responseText);
-            module_box.prepend(templates.alert_box( {type: 'danger', message: err.message} ));
-        },
-        beforeSend : function(){
-            module_box.css({'opacity' : 0.4});
-        },
-        complete : function() {
-            module_box.css({'opacity' : 1.0});
         }
     });
 }
@@ -72,27 +51,19 @@ function loadStudent(studentID, module_box){
 
     module_box.html('');
     
-    $.ajax({
+    ajaxHelper.request({
         url : url,
+        loading : module_box,
+        alertTarget : module_box,
         success : function(data){
             module_box.append(default_tpl(data));
-        },
-        error: function(xhr, status, error){
-            var err = JSON.parse(xhr.responseText);
-            module_box.prepend(templates.alert_box( {type: 'danger', message: err.message} ));
-        },
-        beforeSend : function(){
-            module_box.css({'opacity' : 0.4});
-        },
-        complete : function() {
-            module_box.css({'opacity' : 1.0});
         }
     });
 }
 
 function showFormModule(formid){
     var form = $('body').find("#" + formid),
-        module = form.parents('.module');
+        module = form.parents('.module'),
         parent_div = module.parents('.content');
 
     parent_div.children(".module").hide();
@@ -108,7 +79,7 @@ $(document).ready(function(){
     });
 
     $(".homepage-form-submit").click(function() {
-        var form = $(this).parents('form')
+        var form = $(this).parents('form'),
             mode = form.attr('id');
 
         mode = mode.substring(4, mode.length - 4);
