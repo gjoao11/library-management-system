@@ -240,6 +240,26 @@ class StudentTest extends TestCase
             ->assertExactJson(['message' => 'Invalid Student ID']);
     }
 
+    public static function removedResourceRoutes(): array
+    {
+        return [
+            'store (POST /student)' => ['post', '/student', 405],
+            'edit (GET /student/{id}/edit)' => ['get', '/student/{id}/edit', 404],
+            'destroy (DELETE /student/{id})' => ['delete', '/student/{id}', 405],
+        ];
+    }
+
+    #[DataProvider('removedResourceRoutes')]
+    public function test_resource_routes_without_implementation_no_longer_exist(string $method, string $uri, int $status): void
+    {
+        // Mudança de propósito: antes respondiam 200 com o corpo vazio, porque os métodos eram vazios.
+        // O aluno existe, para mostrar que a rota sumiu, e não que o registro falta.
+        $this->actingAsLibrarian();
+        $student = Student::factory()->create();
+
+        $this->ajax()->{$method}(str_replace('{id}', (string) $student->student_id, $uri))->assertStatus($status);
+    }
+
     public function test_public_registration_creates_pending_student(): void
     {
         $branch = Branch::factory()->create();
