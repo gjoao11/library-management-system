@@ -53,7 +53,7 @@
 
 @section('custom_bottom_script')
 <script type="text/javascript">
-    var categories_list = @json($categories_list)
+    var categories_list = @json($categories_list);
 </script>
 <script type="text/javascript" src="{{ asset('static/custom/js/script.searchbook.js') }}"></script>
 

@@ -29,7 +29,7 @@
 								<input class="span4" type="number" placeholder="Roll number" name="rollnumber" value="{{ old('rollnumber') }}" /> 								
 								<select class="span4" style="margin-bottom: 0;" name="branch">
 									@foreach($branch_list as $branch)
-				                        <option value="{{ $branch->id }}">{{ $branch->branch }}</option>
+				                        <option value="{{ $branch->id }}" @selected(old('branch') == $branch->id)>{{ $branch->branch }}</option>
 				                    @endforeach
 								</select>
 								<input class="span4" type="number" placeholder="Year" name="year" value="{{ old('year') }}" /> 
@@ -51,7 +51,7 @@
 								<input class="span8" type="email" placeholder="Email ID" name="email" value="{{ old('email') }}" /> 
 								<select class="span4" style="margin-bottom: 0;" name="category">
 									@foreach($student_categories_list as $student_category)
-				                        <option value="{{ $student_category->cat_id }}">{{ $student_category->category }}</option>
+				                        <option value="{{ $student_category->cat_id }}" @selected(old('category') == $student_category->cat_id)>{{ $student_category->category }}</option>
 				                    @endforeach
 								</select>
 

@@ -12,5 +12,5 @@
 			}
 		}
 		%></td>
-	<td><%= obj.avaliability %></td>
+	<td><% if(obj.availability){ %><a class="btn btn-success">Available</a><% } else { %><a class="btn btn-danger">Not Available</a><% } %></td>
 </tr>

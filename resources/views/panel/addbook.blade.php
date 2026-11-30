@@ -1,8 +1,5 @@
 @extends('layout.index')
 
-@section('custom_top_script')
-@stop
-
 @section('content')
 <div class="content">
     <div class="module">
@@ -61,7 +58,5 @@
 @stop
 
 @section('custom_bottom_script')
-
-    <script type="text/javascript" src="{{ asset('static/custom/js/script.addbook.js') }}"></script>
-
+<script type="text/javascript" src="{{ asset('static/custom/js/script.addbook.js') }}"></script>
 @stop

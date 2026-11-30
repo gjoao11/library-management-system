@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Categories extends Model
 {
@@ -18,4 +19,9 @@ class Categories extends Model
     protected $primaryKey = 'id';
 
     protected $hidden = [];
+
+    public function books(): HasMany
+    {
+        return $this->hasMany(Books::class, 'category_id', 'id');
+    }
 }

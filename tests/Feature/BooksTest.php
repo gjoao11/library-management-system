@@ -10,14 +10,10 @@ use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/**
- * Caracterização do BooksController (resource /books, público).
- *
- * Os nomes de campo com erro de digitação ('avaliable', 'avaliability')
- * fazem parte do contrato com o JavaScript e são verificados de propósito.
- */
+// Caracterização do /books; no T1 'avaliable'/'avaliability' viraram 'available'/'availability'.
 class BooksTest extends TestCase
 {
     use RefreshDatabase;
@@ -37,8 +33,21 @@ class BooksTest extends TestCase
                 'description' => $book->description,
                 'category_id' => $book->category_id,
                 'total_books' => 3,
-                'avaliable' => 2,
+                'available' => 2,
             ]]);
+    }
+
+    public function test_index_runs_a_single_query_whatever_the_number_of_books(): void
+    {
+        // Antes do T1 eram 1 + 2 consultas por livro (dois count por livro).
+        foreach (Books::factory()->count(5)->create() as $book) {
+            Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
+        }
+
+        DB::enableQueryLog();
+        $this->ajax()->get('/books')->assertOk()->assertJsonCount(5);
+
+        $this->assertCount(1, DB::getQueryLog());
     }
 
     public function test_index_filters_by_category(): void
@@ -78,9 +87,9 @@ class BooksTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2)
             ->assertJsonPath('0.title', 'Refatoracao')
-            ->assertJsonPath('0.avaliability', true)
+            ->assertJsonPath('0.availability', true)
             ->assertJsonPath('1.title', 'Outro livro')
-            ->assertJsonPath('1.avaliability', false);
+            ->assertJsonPath('1.availability', false);
     }
 
     public function test_store_creates_book_and_its_copies(): void
@@ -103,17 +112,110 @@ class BooksTest extends TestCase
         $this->assertSame(3, Issue::where('book_id', $book->book_id)->where('available_status', 1)->count());
     }
 
-    public function test_store_fails_for_visitors_only_because_of_mysql_strict_mode(): void
+    public function test_store_requires_a_signed_in_librarian(): void
     {
-        // A rota é pública. No legado (modo estrito desligado) um visitante
-        // conseguia cadastrar livros, gravando added_by = 0. Hoje o insert
-        // falha com added_by nulo: a proteção é acidental.
+        // Até o T1 só o modo estrito do MySQL barrava o visitante (500, added_by nulo).
+        $category = Categories::factory()->create();
+
         $this->ajax()->post('/books', [
             'add_book_data' => json_encode([
                 'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
-                'category' => 1, 'number' => 1,
+                'category' => $category->id, 'number' => 1,
             ]),
-        ])->assertServerError();
+        ])->assertUnauthorized();
+
+        $this->assertDatabaseCount('books', 0);
+    }
+
+    public function test_store_without_number_of_copies_creates_book_without_copies(): void
+    {
+        // Campo vazio vira null no JSON; como no legado, o livro entra sem exemplares.
+        $this->actingAsLibrarian();
+        $category = Categories::factory()->create();
+
+        $this->ajax()->post('/books', [
+            'add_book_data' => json_encode([
+                'title' => 'Sem exemplares', 'author' => 'Autor', 'description' => 'Desc',
+                'category' => $category->id, 'number' => null,
+            ]),
+        ])->assertOk();
+
+        $book = Books::where('title', 'Sem exemplares')->firstOrFail();
+        $this->assertSame(0, Issue::where('book_id', $book->book_id)->count());
+    }
+
+    public function test_store_with_incomplete_data_returns_422_with_message(): void
+    {
+        // Antes, o insert falhava no banco e a resposta era 500.
+        $this->actingAsLibrarian();
+        $category = Categories::factory()->create();
+
+        $this->ajax()->post('/books', [
+            'add_book_data' => json_encode([
+                'title' => '', 'author' => 'Autor', 'description' => 'Desc',
+                'category' => $category->id, 'number' => 1,
+            ]),
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'The title field is required.');
+
+        $this->assertDatabaseCount('books', 0);
+    }
+
+    public function test_store_with_negative_number_of_copies_returns_422(): void
+    {
+        // Antes do T1 o legado cadastrava o livro sem exemplares.
+        $this->actingAsLibrarian();
+        $category = Categories::factory()->create();
+
+        $this->ajax()->post('/books', [
+            'add_book_data' => json_encode([
+                'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
+                'category' => $category->id, 'number' => -1,
+            ]),
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'The number of issues field must be at least 0.');
+
+        $this->assertDatabaseCount('books', 0);
+    }
+
+    public function test_store_with_blank_text_fields_returns_422(): void
+    {
+        // Antes do T1 o legado gravava título, autor e descrição só com espaços.
+        $this->actingAsLibrarian();
+        $category = Categories::factory()->create();
+
+        $this->ajax()->post('/books', [
+            'add_book_data' => json_encode([
+                'title' => '   ', 'author' => '  ', 'description' => ' ',
+                'category' => $category->id, 'number' => 1,
+            ]),
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'The title field is required. (and 2 more errors)');
+
+        $this->assertDatabaseCount('books', 0);
+    }
+
+    public function test_store_with_unknown_category_returns_422(): void
+    {
+        $this->actingAsLibrarian();
+
+        $this->ajax()->post('/books', [
+            'add_book_data' => json_encode([
+                'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
+                'category' => 999, 'number' => 1,
+            ]),
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'The selected category is invalid.');
+
+        $this->assertDatabaseCount('books', 0);
+    }
+
+    public function test_store_without_book_data_returns_422(): void
+    {
+        $this->actingAsLibrarian();
+
+        $this->ajax()->post('/books', ['add_book_data' => 'not json'])
+            ->assertUnprocessable();
 
         $this->assertDatabaseCount('books', 0);
     }
@@ -153,10 +255,21 @@ class BooksTest extends TestCase
             ->assertJsonMissingPath('student.email_id');
     }
 
-    public function test_edit_with_unknown_copy_returns_500_with_message(): void
+    public function test_edit_with_unknown_copy_returns_404_with_message(): void
     {
+        // Até o T1 era 500 (exceção genérica); a mensagem continua igual.
         $this->ajax()->get('/books/999/edit')
-            ->assertServerError()
-            ->assertJsonPath('message', 'Invalid Book ID');
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Invalid Book ID']);
+    }
+
+    public function test_unused_resource_routes_are_gone(): void
+    {
+        // create, update e destroy eram métodos vazios que respondiam 200.
+        $this->actingAsLibrarian();
+        $book = Books::factory()->create();
+
+        $this->ajax()->put("/books/{$book->book_id}")->assertMethodNotAllowed();
+        $this->ajax()->delete("/books/{$book->book_id}")->assertMethodNotAllowed();
     }
 }

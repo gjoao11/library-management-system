@@ -7,23 +7,18 @@ function loadResults(){
     
     var default_tpl = _.template($('#allbooks_show').html());
 
-    $.ajax({
+    ajaxHelper.request({
         url : url,
+        loading : table,
         success : function(data){
             if($.isEmptyObject(data)){
                 table.html('<tr><td colspan="99">No Books in this category</td></tr>');
             } else {
                 table.html('');
-                for (var book in data) {
-                    table.append(default_tpl(data[book]));
+                for (var i = 0; i < data.length; i++) {
+                    table.append(default_tpl(data[i]));
                 }
             }
-        },
-        beforeSend : function(){
-            table.css({'opacity' : 0.4});
-        },
-        complete : function() {
-            table.css({'opacity' : 1.0});
         }
     });
 }
@@ -57,30 +52,24 @@ $(document).ready(function(){
         
         if(send_flag == true){
 
-            $.ajax({
+            ajaxHelper.request({
                 type : 'POST',
                 data : {
                     add_book_data : JSON.stringify(sendJSON)
                 },
                 url : config.path.ajax + '/books',
-                success: function(data) {                    
-                    module_body.prepend(templates.alert_box( {type: 'success', message: data} ));
-                },
-                error: function(xhr,status,error){
-                    var err = JSON.parse(xhr.responseText);
-                    module_body.prepend(templates.alert_box( {type: 'danger', message: err.message} ));
-                },
-                beforeSend: function() {
-                    form.css({'opacity' : '0.4'});
-                },
-                complete: function() {
-                    form.css({'opacity' : '1.0'});
+                loading : form,
+                alertTarget : module_body,
+                success: function(data) {
+                    ajaxHelper.showAlert(module_body, 'success', data);
                 }
             });
         }
     }); // add books to database
 
-
-    loadResults();
+    // O mesmo arquivo serve /add-books e /all-books; só a listagem tem a tabela.
+    if($('#allbooks_show').length > 0){
+        loadResults();
+    }
 
 });
