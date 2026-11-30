@@ -229,6 +229,17 @@ class StudentTest extends TestCase
         $this->ajax()->put('/student/999')->assertNotFound();
     }
 
+    public function test_update_unknown_student_returns_only_the_domain_message(): void
+    {
+        // Mudança de propósito: o 404 do findOrFail mostrava o nome do model
+        // ("No query results for model [App\Models\Student] 999"), mesmo sem debug.
+        $this->actingAsLibrarian();
+
+        $this->ajax()->put('/student/999', ['flag' => '1'])
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Invalid Student ID']);
+    }
+
     public function test_public_registration_creates_pending_student(): void
     {
         $branch = Branch::factory()->create();

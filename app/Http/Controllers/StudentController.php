@@ -86,7 +86,10 @@ class StudentController extends BaseController
      */
     public function update(Request $request, $id)
     {
-        $student = Student::findOrFail($id);
+        $student = Student::find($id);
+        if ($student === null) {
+            throw new DomainNotFoundException('Invalid Student ID');
+        }
 
         // A tela de aprovação manda 1 (aprovar) ou 0 (rejeitar). Antes, qualquer
         // outro valor virava booleano e podia rejeitar o aluno sem querer.
