@@ -98,7 +98,7 @@
 <script type="text/javascript">
     var branches_list = @json($branch_list),
         student_categories_list = @json($student_categories_list);
-    var categories_list = @json($categories_list)
+    var categories_list = @json($categories_list);
 </script>
 
 <script type="text/javascript" src="{{ asset('static/custom/js/script.mainpage.js') }}"></script>

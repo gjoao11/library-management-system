@@ -9,31 +9,18 @@ function loadResults(string){
 
     table_parent_row.show();
 
-    $.ajax({
+    ajaxHelper.request({
         url : url,
+        loading : table,
         success : function(data){
             if($.isEmptyObject(data)){
                 table.html('<tr><td colspan="99">No such books found in library</td></tr>');
             } else {
                 table.html('');
-                for(var books in data) {
-                    book = data[books];
-
-                    if(book.avaliability){
-                        book.avaliability = '<a class="btn btn-success">Available</a>';
-                    } else {
-                        book.avaliability = '<a class="btn btn-danger">Not Available</a>';
-                    }
-                    
-                    table.append(default_tpl(book));
+                for(var i = 0; i < data.length; i++) {
+                    table.append(default_tpl(data[i]));
                 }
             }
-        },
-        beforeSend : function(){
-            table.css({'opacity' : 0.4});
-        },
-        complete : function() {
-            table.css({'opacity' : 1.0});
         }
     });
 }

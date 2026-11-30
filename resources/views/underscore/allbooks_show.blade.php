@@ -14,6 +14,6 @@
 			}
 		%>
 	</td>
-	<td><a class="btn btn-success"><%- obj.avaliable %></a></td>
+	<td><a class="btn btn-success"><%- obj.available %></a></td>
 	<td><a class="btn btn-inverse"><%- obj.total_books %></a></td>
 </tr>
