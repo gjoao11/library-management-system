@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\InvalidCredentialsException;
+use App\Http\Requests\SignInRequest;
 use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -10,43 +13,24 @@ use Illuminate\Support\Facades\Validator;
 
 class AccountController extends BaseController
 {
+    public function __construct(private AuthService $authService) {}
+
     // ## Sign In
     /* After submitting the sign-in form */
-    public function postSignIn(Request $request)
+    public function postSignIn(SignInRequest $request)
     {
-        $validator = Validator::make($request->all(),
-            [
-                'username' => 'required',
-                'password' => 'required',
-            ]
-        );
-        if ($validator->fails()) {
-            // Redirect to the sign in page
+        try {
+            $this->authService->attempt(
+                $request->input('username'),
+                $request->input('password'),
+                $request->filled('remember')
+            );
+        } catch (InvalidCredentialsException $e) {
             return redirect()->route('account-sign-in')
-                ->withErrors($validator)
-                ->withInput();   // redirect the input
-
-        } else {
-
-            $remember = ($request->filled('remember')) ? true : false;
-            $auth = Auth::attempt([
-                'username' => $request->input('username'),
-                'password' => $request->input('password'),
-            ], $remember);
+                ->with('global', $e->getMessage());
         }
 
-        if ($auth) {
-
-            return redirect()->intended('/');
-
-        } else {
-
-            return redirect()->route('account-sign-in')
-                ->with('global', 'Wrong Email or Wrong Password.');
-        }
-
-        return redirect()->route('account-sign-in')
-            ->with('global', 'There is a problem. Have you activated your account?');
+        return redirect()->intended('/');
     }
 
     /* Submitting the Create User form (POST) */
