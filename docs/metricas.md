@@ -53,7 +53,7 @@ Os comandos abaixo rodam dentro do contêiner do Sail, que já tem PHP 8.5, Comp
    - O XML do PHP Depend fica dentro do contêiner (leia com `sail bash -c "cat /tmp/metricas/pdepend-$C.xml"`) e tem os números por classe e por método: atributos `ccn`, `ccn2`, `npath`, `loc`, `eloc`, `wmc`, `ca`, `ce` e `cbo`. As tabelas abaixo saíram dele.
    - O PHPMD termina com código de saída 2 quando encontra violações, o que é esperado.
 
-4. Apagar a pasta temporária, para ela não entrar num commit por engano:
+4. Apagar a pasta temporária. Ela já está no `.gitignore` (`/storage/metricas-*`), então não entra num commit por engano, mas ocupa espaço e pode confundir a próxima medição:
 
    ```bash
    rm -rf storage/metricas-$C
@@ -151,9 +151,13 @@ Onde a duplicação aparece:
 
 ## Depois (`44bf310`)
 
-`44bf310` é o `master` com a Fase 2 inteira: T1 (#11), E1 (#7), E2 (#12 e #14), M1 (#6, #8 e #9), J1 (#10) e o README (#15). Foi medido com os mesmos comandos e as mesmas versões. Para conferir a receita, o "Antes" foi medido de novo na mesma rodada e deu exatamente os números da seção anterior.
+`44bf310` é o `master` com a Fase 1 e a Fase 2 inteiras: T0 (#4), M2 (#5), T1 (#11), E1 (#7), E2 (#12 e #14), M1 (#6, #8 e #9), J1 (#10) e o README (#15). O T0 e o M2 também mexeram em código medido (`app/`, JavaScript e views), então os números do "Depois" incluem o efeito deles. Foi medido com os mesmos comandos e as mesmas versões. Para conferir a receita, o "Antes" foi medido de novo na mesma rodada e deu exatamente os números da seção anterior.
 
-O T4 (#13, desligar o debug) ainda estava aberto nessa data. Ele mexe em `.env.example`, `phpunit.xml`, testes, README e docs, e acrescenta 3 linhas em `script.common.js`; isso não cria nem remove clones (com ele, o JavaScript teria 498 linhas e 9,2% de duplicação, em vez de 495 e 9,3%).
+Ficaram fora da medição os PRs que entraram ou foram abertos depois de `44bf310`; os números abaixo valem para esse commit:
+
+- **#13 (T4, desligar o debug):** mexe em `.env.example`, `phpunit.xml`, testes, README e docs, e acrescenta 3 linhas em `script.common.js`; isso não cria nem remove clones (com ele, o JavaScript teria 498 linhas e 9,2% de duplicação, em vez de 495 e 9,3%).
+- **#16 (remove `sortQuery` e `paginateQuery` do `BaseController`):** tira esses dois métodos da lista de métodos com CCN 3 ou mais.
+- **#18 (rotas de estudantes):** remove os métodos vazios do `StudentController`; medindo `app/` com ele, a violação do PHPMD vai a 0 e os clones de PHP vão de 3 a 0.
 
 ### Resumo da comparação
 
