@@ -20,7 +20,7 @@ O ponto de partida é a tag `legacy-laravel-4.2`, o último commit em que o cód
 
 | Item | Legado | Alvo | Motivo do alvo |
 |---|---|---|---|
-| PHP | 5.6 | 8.5 | O 5.6 não recebe correções desde 2018. O 8.5 tem correções de segurança até dezembro de 2029 [1]. O 8.6, lançado em 19/11/2026, foi evitado por ser recente demais para o ecossistema |
+| PHP | 5.6 | 8.5 | O 5.6 não recebe correções desde 2018. O 8.5 tem correções de segurança até dezembro de 2029 [1]. O 8.6 foi evitado por ser recente demais para o ecossistema. O 8.5 é a versão do ambiente (Sail) e do CI. O `composer.json` aceita 8.3 ou superior, mas as versões travadas no `composer.lock` exigem ao menos 8.4.1 |
 | Laravel | 4.2.22 | 13 | Versão atual, com correções de segurança até março de 2028 [2] |
 | MySQL | 5.7 | 8.4 | O 5.7 perdeu o suporte em outubro de 2023 [3]. O 8.4 é uma versão LTS, com suporte principal até abril de 2029 [4] |
 | Ambiente | Instalação manual (XAMPP, mcrypt) | Docker, com Laravel Sail | Mesma versão de PHP e de banco para todo o grupo |
@@ -52,6 +52,8 @@ O ponto de partida é a tag `legacy-laravel-4.2`, o último commit em que o cód
 | 7. Evolução futura | Seção 7 | Definido em cada item | Não iniciada |
 
 Na etapa 3, a paridade foi conferida à mão, com as duas versões abertas, e as respostas de `GET /books` e `GET /books/dom` foram idênticas. Os 61 testes de caracterização foram escritos na etapa 4, já sobre o código migrado. Eles protegem a refatoração, mas não comparam automaticamente o sistema novo com o legado.
+
+A refatoração dos módulos já começou, em PRs separados dos da atualização. Estão no `master` a fundação comum (PR #4), os models e o cadastro de estudantes (PR #6) e os empréstimos (PR #7). Os demais módulos seguem em PRs próprios.
 
 ## 5. Riscos
 
@@ -162,7 +164,7 @@ Os itens estão na ordem sugerida. Há duas frentes que podem andar em paralelo:
 
 - **Motivo:** hoje as telas consomem JSON por rotas misturadas às das páginas e sem formato definido: várias devolvem os models com as colunas do banco, e o cadastro de livro responde um texto. Com o Blade montando as telas (7.5), a maior parte dessas rotas deixa de ser necessária. A API passa a ter outro papel: atender clientes de fora, como um aplicativo ou a integração com outro sistema. **Só vale construí-la quando houver um desses clientes.**
 - **O que fazer:** criar rotas em `/api/v1` com API Resources, códigos HTTP coerentes, paginação e testes de contrato, reaproveitando os serviços da refatoração. A autenticação seria por token (Sanctum). As poucas consultas feitas pelo Alpine.js continuam em rotas internas, com a sessão do usuário.
-- **Risco:** médio. Um contrato público é difícil de mudar depois, e cada rota precisa definir quem pode usá-la. O cadastro de livros mostra o cuidado necessário: hoje a rota é pública e o visitante só é barrado por uma restrição do banco.
+- **Risco:** médio. Um contrato público é difícil de mudar depois, e cada rota precisa definir quem pode usá-la. O cadastro de livros mostra o cuidado necessário: no código migrado, a rota era pública e o visitante só era barrado por uma restrição do banco.
 - **Pronto quando:** um cliente externo usa a API e o formato está coberto por testes.
 
 ### 7.7 O que não é recomendado agora
