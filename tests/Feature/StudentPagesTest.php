@@ -89,4 +89,22 @@ class StudentPagesTest extends TestCase
             ->assertOk()
             ->assertDontSee(' selected>', false);
     }
+
+    public function test_registration_form_keeps_the_chosen_branch_and_category_after_an_error(): void
+    {
+        // Mudança de propósito (M1): antes os dois selects voltavam para a primeira opção.
+        $branches = Branch::factory()->count(3)->create();
+        $categories = StudentCategories::factory()->count(3)->create();
+
+        $this->followingRedirects()
+            ->post('/student-registration', [
+                'first' => 'Ana Maria',
+                'branch' => (string) $branches[1]->id,
+                'category' => (string) $categories[2]->cat_id,
+            ])
+            ->assertOk()
+            ->assertSee('<option value="'.$branches[1]->id.'" selected>', false)
+            ->assertSee('<option value="'.$categories[2]->cat_id.'" selected>', false)
+            ->assertSee('<option value="'.$branches[0]->id.'" >', false);
+    }
 }
