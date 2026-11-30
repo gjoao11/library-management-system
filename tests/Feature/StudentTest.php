@@ -165,13 +165,14 @@ class StudentTest extends TestCase
             ->assertJsonPath('issued_books', []);
     }
 
-    public function test_show_unknown_student_returns_500_with_message(): void
+    public function test_show_unknown_student_returns_404_with_only_the_message(): void
     {
+        // Mudança de propósito (M1): era 500 com o trace do debug; agora é 404 só com a mensagem.
         $this->actingAsLibrarian();
 
         $this->ajax()->get('/student/999')
-            ->assertServerError()
-            ->assertJsonPath('message', 'Invalid Student ID');
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Invalid Student ID']);
     }
 
     public function test_update_with_flag_1_approves(): void

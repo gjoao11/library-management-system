@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DomainNotFoundException;
 use App\Http\Requests\StudentRegistrationRequest;
 use App\Models\Student;
 use App\Services\StudentService;
@@ -60,7 +61,7 @@ class StudentController extends BaseController
     {
         $student = $students->show($id);
         if ($student === null) {
-            throw new \Exception('Invalid Student ID');
+            throw new DomainNotFoundException('Invalid Student ID');
         }
 
         return $student;
