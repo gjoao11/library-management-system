@@ -29,9 +29,11 @@ class DomainExceptionRenderingTest extends TestCase
     }
 
     #[DataProvider('exceptions')]
-    public function test_ajax_gets_status_with_only_the_message(string $uri, int $status, string $message): void
+    public function test_ajax_gets_status_with_only_the_message_with_debug(string $uri, int $status, string $message): void
     {
-        // Mesmo com APP_DEBUG forçado no phpunit.xml, o corpo não traz trace.
+        // Mesmo com debug ligado, o corpo não traz trace.
+        config(['app.debug' => true]);
+
         $this->ajax()->get($uri)
             ->assertStatus($status)
             ->assertExactJson(['message' => $message]);

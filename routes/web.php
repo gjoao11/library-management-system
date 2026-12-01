@@ -71,8 +71,9 @@ Route::middleware('auth')->group(function () {
     // Render students approval panel
     Route::get('/students-for-approval', [StudentController::class, 'renderApprovalStudents'])->name('students-for-approval');
 
-    // Main students Controlller resource
-    Route::resource('student', StudentController::class);
+    // Main students Controlller resource (só as rotas que as telas usam;
+    // store, edit e destroy nunca tiveram implementação)
+    Route::resource('student', StudentController::class)->only(['index', 'create', 'show', 'update']);
 
     // Issue Logs
     Route::get('/issue-return', [LogController::class, 'renderIssueReturn'])->name('issue-return');
@@ -86,7 +87,7 @@ Route::middleware('auth')->group(function () {
     // Devolução de exemplar via POST (substitui o GET /issue-log/{id}/edit)
     Route::post('/issue-log/{id}/return', [LogController::class, 'returnCopy'])->name('issue-log-return');
 
-    // Sign out (GET)
-    Route::get('/sign-out', [AccountController::class, 'getSignOut'])->name('account-sign-out');
+    // Sign out (POST)
+    Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
 
 });

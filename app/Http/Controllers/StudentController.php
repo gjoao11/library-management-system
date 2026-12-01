@@ -10,53 +10,24 @@ use Illuminate\Http\Request;
 
 class StudentController extends BaseController
 {
-    public function __construct()
-    {
-
-        $this->filter_params = ['branch', 'year', 'category'];
-
-    }
-
     public function index()
     {
-        $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year')
+        return Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year')
             ->pending()
-            ->orderBy('student_id');
-
-        $this->filterQuery($students);
-        $students = $students->get();
-
-        return $students;
+            ->filterFromRequest(['branch', 'year', 'category'])
+            ->orderBy('student_id')
+            ->get();
     }
 
     public function create()
     {
-        $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
+        return Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
             ->approved()
-            ->orderBy('student_id');
-
-        $this->filterQuery($students);
-        $students = $students->get();
-
-        return $students;
+            ->filterFromRequest(['branch', 'year', 'category'])
+            ->orderBy('student_id')
+            ->get();
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @return Response
-     */
-    public function store()
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
     public function show(StudentService $students, $id)
     {
         $student = $students->show($id);
@@ -67,26 +38,12 @@ class StudentController extends BaseController
         return $student;
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function edit($id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  int  $id
-     * @return Response
-     */
     public function update(Request $request, $id)
     {
-        $student = Student::findOrFail($id);
+        $student = Student::find($id);
+        if ($student === null) {
+            throw new DomainNotFoundException('Invalid Student ID');
+        }
 
         // A tela de aprovação manda 1 (aprovar) ou 0 (rejeitar). Antes, qualquer
         // outro valor virava booleano e podia rejeitar o aluno sem querer.
@@ -103,17 +60,6 @@ class StudentController extends BaseController
         $student->save();
 
         return "Student's approval/rejection status successfully changed.";
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return Response
-     */
-    public function destroy($id)
-    {
-        //
     }
 
     public function renderStudents()
