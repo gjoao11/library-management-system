@@ -1,6 +1,6 @@
 # Pares Antes e Depois das refatorações
 
-Este documento reúne um ou mais pares Antes/Depois de cada membro do grupo. O "Antes" é o commit `6e62b3e`: o código legado já migrado para o Laravel 13 e ainda sem as refatorações. O "Depois" é o `master` no commit `6ce9a2d`. Os links apontam para esses dois commits, e não para uma branch, para que continuem válidos.
+Este documento reúne um ou mais pares Antes/Depois de cada membro do grupo. O "Antes" é o commit `6e62b3e`: o código legado já migrado para o Laravel 13 e ainda sem as refatorações. O "Depois" é o `master` no commit `6ce9a2d`. Os links apontam para esses dois commits, e não para uma branch, para que continuem válidos. Há duas exceções, explicadas em cada seção: o par do João, que usa os commits do PR #24, e a correção de defeito, que compara o legado em Laravel 4.2 com o commit da correção.
 
 Os nomes das refatorações e dos smells seguem o catálogo de Martin Fowler, *Refactoring: Improving the Design of Existing Code*, 2ª edição (2018). O nome fica em inglês, com a tradução entre parênteses na primeira vez.
 
@@ -13,9 +13,10 @@ Cada par traz o smell de origem, a refatoração aplicada, um trecho curto de c�
 | Tony | [#4](https://github.com/gjoao11/library-management-system/pull/4) | Duplicated Code | Extract Class, Move Function | `ReferenceListsTest` |
 | Tony | [#11](https://github.com/gjoao11/library-management-system/pull/11) | Long Function | Extract Function, Move Function | `AddBookServiceTest`, `BooksTest` |
 | Enzo | [#7](https://github.com/gjoao11/library-management-system/pull/7) | Long Function, condicional aninhada | Replace Nested Conditional with Guard Clauses, Move Function | `IssueBookServiceTest`, `LoanTest` |
-| Manoel | [#8](https://github.com/gjoao11/library-management-system/pull/8) | Long Function, consultas N+1 | Move Function, Extract Function | `StudentServiceTest`, `StudentTest` |
+| Manoel | [#8](https://github.com/gjoao11/library-management-system/pull/8) | Long Function, consultas N+1 | Extract Class, Extract Function | `StudentServiceTest`, `StudentTest` |
 | Manoel | [#18](https://github.com/gjoao11/library-management-system/pull/18) | Speculative Generality | Remove Dead Code | `StudentTest` |
-| João | a definir | a definir | a definir | a definir |
+| João | [#24](https://github.com/gjoao11/library-management-system/pull/24) | Speculative Generality | Remove Dead Code | `LoanTest` |
+| João | [#1](https://github.com/gjoao11/library-management-system/pull/1), commit `3c05f23` | Defeito: devolução sempre em 15-Jan | Correção de defeito (não é refatoração) | `LoanTest` |
 
 ## 1. Listas de referência fora dos controllers (Tony)
 
@@ -254,10 +255,10 @@ O caminho feliz deixou de ficar no quinto nível de indentação e passou a ser 
 ## 4. Ficha do estudante sem N+1 (Manoel)
 
 - **Autor e PR:** Manoel (`Manoelvsz`), [PR #8](https://github.com/gjoao11/library-management-system/pull/8).
-- **Smell de origem:** Long Function no `show` do controller, com consultas N+1: duas consultas por empréstimo dentro do laço (`Issue::find` e `Books::find`).
-- **Refatoração aplicada:** Move Function, do controller para `StudentService::show`, e Extract Function, com o método privado `issuedBooks`. O N+1 foi corrigido com duas consultas em lote (`whereIn` e `pluck`), e o curso e a categoria passaram a vir das relações do model.
+- **Smell de origem:** Long Function, com consultas N+1. O `show` do controller fazia tudo: buscava o estudante, a categoria e o curso com `find` e, para cada empréstimo, fazia `Issue::find` e `Books::find` dentro do laço. Eram 4 consultas mais 2 por empréstimo. Era também o método com o maior NPath do sistema (16), com CCN 5, segundo o [`docs/metricas.md`](metricas.md). Um aluno inexistente lançava `\Exception`, que virava erro 500.
+- **Refatoração aplicada:** Extract Class, porque a montagem da ficha saiu do controller para a classe nova `StudentService`, e Extract Function, com o método privado `issuedBooks`. O curso e a categoria vêm das relações `studentBranch()` e `studentCategory()` do model. O N+1 foi corrigido com duas consultas em lote (`whereIn` e `pluck`), e não com eager loading.
 - **Antes:** [`StudentController.php` L73-L124](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L73-L124), com o N+1 em [L113-L119](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L113-L119).
-- **Depois:** [`StudentService.php` L18-L94](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Services/StudentService.php#L18-L94) e [`StudentController.php` L31-L39](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Http/Controllers/StudentController.php#L31-L39).
+- **Depois:** [`StudentService.php` L18-L94](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Services/StudentService.php#L18-L94), com as consultas em lote em [L83-L86](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Services/StudentService.php#L83-L86), e [`StudentController.php` L31-L39](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Http/Controllers/StudentController.php#L31-L39).
 
 Antes:
 
@@ -316,17 +317,17 @@ private function issuedBooks(int|string $id, int $booksIssued): Collection
 }
 ```
 
-O título dos livros custava duas consultas por empréstimo e agora custa duas no total, qualquer que seja o número de empréstimos. O controller ficou só com a resposta, e o estudante inexistente volta 404 com a mensagem de domínio. A consulta dos empréstimos ficou igual à do legado de propósito, para não mudar quais livros aparecem.
+O custo da tela crescia com o número de livros emprestados, e o controller misturava HTTP com a montagem da resposta. Agora são no máximo 6 consultas, qualquer que seja o número de empréstimos. O controller ficou só com a chamada ao serviço e a `DomainNotFoundException`, que responde 404. A consulta dos empréstimos ficou igual à do legado de propósito, para não mudar quais livros aparecem. Pelo `docs/metricas.md`, o `show` foi de CCN 5 e NPath 16 para CCN 4 e NPath 8, e o `issuedBooks` tem CCN 3 e NPath 4.
 
-**Teste:** `tests/Feature/StudentServiceTest.php`, métodos `test_number_of_queries_does_not_grow_with_the_number_of_loans` e `test_each_issued_book_gets_the_title_of_its_own_book`. O formato da resposta é conferido em `tests/Feature/StudentTest.php`, método `test_show_approved_student_has_exactly_these_keys_in_this_order`.
+**Teste:** `tests/Feature/StudentServiceTest.php`, método `test_number_of_queries_does_not_grow_with_the_number_of_loans`, que mede as consultas com 1 e com 5 empréstimos e exige o mesmo número, no máximo 6. O método `test_each_issued_book_gets_the_title_of_its_own_book` confere que cada empréstimo recebe o título do seu livro. O JSON de `GET /student/{id}` ficou igual ao anterior, e testes de caracterização como `test_show_approved_student_has_exactly_these_keys_in_this_order`, em `tests/Feature/StudentTest.php`, travam o formato.
 
 ## 5. Métodos vazios do StudentController (Manoel)
 
 - **Autor e PR:** Manoel (`Manoelvsz`), [PR #18](https://github.com/gjoao11/library-management-system/pull/18).
-- **Smell de origem:** Speculative Generality (Generalidade Especulativa). O `Route::resource` registrava sete rotas, e três delas apontavam para métodos vazios, que respondiam 200 sem fazer nada.
-- **Refatoração aplicada:** Remove Dead Code (Remover Código Morto). Os métodos `store`, `edit` e `destroy` saíram, e a rota de recurso ficou só com as quatro ações usadas.
-- **Antes:** [`StudentController.php` L62-L65](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L62-L65), [L132-L135](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L132-L135), [L168-L171](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L168-L171) e [`routes/web.php` L71-L72](https://github.com/gjoao11/library-management-system/blob/6e62b3e/routes/web.php#L71-L72).
-- **Depois:** [`routes/web.php` L74-L76](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/routes/web.php#L74-L76) e [`StudentController.php`](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Http/Controllers/StudentController.php), sem os três métodos.
+- **Smell de origem:** Speculative Generality (Generalidade Especulativa). O `Route::resource('student', ...)` registrava sete rotas, e `store`, `edit` e `destroy` eram métodos vazios: `POST /student`, `GET /student/{id}/edit` e `DELETE /student/{id}` respondiam 200 com a página em branco. Nenhuma tela ou teste usava essas rotas. Elas confundiam quem lê o código e apareciam nas métricas.
+- **Refatoração aplicada:** Remove Dead Code (Remover Código Morto). Os três métodos vazios saíram, junto com os comentários padrão de recurso, e a rota de recurso ficou só com as quatro ações usadas. No mesmo PR, o `update` trocou o `findOrFail` por `find` e `DomainNotFoundException`, como o `show`. Antes, o 404 trazia a mensagem interna do Laravel, `No query results for model [App\Models\Student] 999`, que mostra o nome da classe mesmo com o debug desligado.
+- **Antes:** [`StudentController.php` L62-L65](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L62-L65), [L132-L135](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L132-L135), [L168-L171](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L168-L171), o `findOrFail` em [L147](https://github.com/gjoao11/library-management-system/blob/6e62b3e/app/Http/Controllers/StudentController.php#L147) e [`routes/web.php` L71-L72](https://github.com/gjoao11/library-management-system/blob/6e62b3e/routes/web.php#L71-L72).
+- **Depois:** [`routes/web.php` L74-L76](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/routes/web.php#L74-L76) e [`StudentController.php` L31-L63](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Http/Controllers/StudentController.php#L31-L63), sem os três métodos e com o `update` respondendo só `{"message":"Invalid Student ID"}`.
 
 Antes:
 
@@ -362,10 +363,87 @@ Route::resource('student', StudentController::class)->only(['index', 'create', '
 // StudentController: restam index, create, show, update e os métodos das telas
 ```
 
-O controller e as rotas mostram só o que o sistema faz. As três rotas vazias deixaram de responder 200 com o corpo vazio: agora respondem 405 ou 404, como qualquer rota inexistente.
+O controller e as rotas mostram só o que o sistema faz. As três rotas vazias deixaram de responder 200 com o corpo vazio: agora respondem 405 ou 404, como qualquer rota inexistente. Pelo `docs/metricas.md`, medindo `app/` com este PR, o PHPMD foi de 1 violação para 0, e os clones de PHP, de 3 para 0.
 
-**Teste:** `tests/Feature/StudentTest.php`, método `test_resource_routes_without_implementation_no_longer_exist`, que cobre `POST /student`, `GET /student/{id}/edit` e `DELETE /student/{id}`.
+**Teste:** `tests/Feature/StudentTest.php`, método `test_resource_routes_without_implementation_no_longer_exist`, com o data provider `removedResourceRoutes`, que cobre `POST /student`, `GET /student/{id}/edit` e `DELETE /student/{id}`. O método `test_update_unknown_student_returns_only_the_domain_message` cobre a mensagem do 404. Com o código antigo, só esses 4 casos falham, e os outros 21 casos de `StudentTest` passam nas duas versões.
 
-## 6. João
+## 6. Métodos vazios do LogController (João)
 
-Par do João: a definir (sugestão: Remove Dead Code nos métodos vazios do `LogController`).
+- **Autor e PR:** João Gilberto (`gjoao11`), [PR #24](https://github.com/gjoao11/library-management-system/pull/24). O PR está aprovado, mas ainda não foi integrado ao `master`.
+- **Smell de origem:** Speculative Generality. O `Route::resource('issue-log', ...)` registrava as rotas `create`, `show`, `update` e `destroy`, que apontavam para métodos vazios. Elas respondiam 200 com o corpo vazio, e nenhuma tela as chamava.
+- **Refatoração aplicada:** Remove Dead Code. Os quatro métodos vazios saíram, e a rota passou de `->except(['edit'])` para `->only(['index', 'store'])`.
+- **Antes:** [`LogController.php` L45-L89](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/app/Http/Controllers/LogController.php#L45-L89) e [`routes/web.php` L85](https://github.com/gjoao11/library-management-system/blob/6ce9a2d/routes/web.php#L85). Aqui o "Antes" é o `6ce9a2d`, base do PR, porque o `->except(['edit'])` só existe a partir dele. Os quatro métodos vazios já estavam iguais em `6e62b3e`, espalhados entre o `store` e o `edit` antigos.
+- **Depois:** [`LogController.php` L45-L69](https://github.com/gjoao11/library-management-system/blob/73425b0/app/Http/Controllers/LogController.php#L45-L69), sem os quatro métodos, e [`routes/web.php` L84-L86](https://github.com/gjoao11/library-management-system/blob/73425b0/routes/web.php#L84-L86), no commit `73425b0` do PR. Este link depende do merge do PR #24: se o merge mudar o SHA, o link precisa ser atualizado.
+
+Antes:
+
+```php
+// routes/web.php
+Route::resource('issue-log', LogController::class)->except(['edit']);
+
+// LogController
+public function create()
+{
+    //
+}
+
+public function show($id)
+{
+    //
+}
+
+public function update($id)
+{
+    //
+}
+
+public function destroy($id)
+{
+    //
+}
+```
+
+Depois:
+
+```php
+// routes/web.php
+// Main Logs Controlller resource (só as rotas que as telas usam; create,
+// show, update e destroy nunca tiveram implementação)
+Route::resource('issue-log', LogController::class)->only(['index', 'store']);
+
+// LogController: restam index, store, returnCopy e os métodos das telas
+```
+
+É a mesma refatoração do PR #18, aplicada aos empréstimos. O controller e as rotas mostram só o que o sistema faz. A mudança de comportamento é declarada: as rotas vazias passam de 200 com o corpo vazio para 404.
+
+**Teste:** `tests/Feature/LoanTest.php`, método `test_resource_routes_without_implementation_no_longer_exist`, com o data provider `removedResourceRoutes`. Ele cobre `GET /issue-log/create`, `GET /issue-log/{id}`, `PUT` e `PATCH /issue-log/{id}` e `DELETE /issue-log/{id}`, todos com 404.
+
+## Correção de defeito
+
+Esta seção não é uma refatoração, porque muda o comportamento de propósito. Ela fica no documento porque o defeito foi achado durante a migração e tem teste de regressão.
+
+### Devolução sempre em 15-Jan (João)
+
+- **Autor e commit:** João Gilberto (`gjoao11`), commit [`3c05f23`](https://github.com/gjoao11/library-management-system/commit/3c05f23f073db3ca3fe90d1d968701d983e7e5b3), de 27/11/2026, dentro do [PR #1](https://github.com/gjoao11/library-management-system/pull/1).
+- **Defeito:** a tela de empréstimos em andamento mostrava sempre "15-Jan" como data de devolução.
+- **Antes:** [`app/controllers/LogController.php` L30-L31](https://github.com/gjoao11/library-management-system/blob/64e436a/app/controllers/LogController.php#L30-L31), no legado em Laravel 4.2 (tag `legacy-laravel-4.2`, commit `64e436a`). Como a correção entrou no PR #1, o `6e62b3e` já a contém, e por isso o "Antes" é o legado.
+- **Depois:** [`LogController.php` L43-L45](https://github.com/gjoao11/library-management-system/blob/3c05f23f073db3ca3fe90d1d968701d983e7e5b3/app/Http/Controllers/LogController.php#L43-L45).
+
+Antes:
+
+```php
+$logs[$i]['issued_at'] = date('d-M', $logs[$i]['issued_at']);
+$logs[$i]['return_at'] = date('d-M', $logs[$i]['issued_at'] + 1209600);
+```
+
+Depois:
+
+```php
+$issued_timestamp = (int) $logs[$i]['issued_at'];
+$logs[$i]['issued_at'] = date('d-M', $issued_timestamp);
+$logs[$i]['return_at'] = date('d-M', $issued_timestamp + 1209600);
+```
+
+A primeira linha trocava o `issued_at` pelo texto formatado, por exemplo "27-Nov". A segunda somava 14 dias (1209600 s) a esse texto. O PHP converte "27-Nov" no número 27, então a conta dava 1209627 s, que é 15 de janeiro de 1970 no fuso UTC do sistema. Como o dia do mês vai de 1 a 31, a soma cai sempre em 15 de janeiro, e o resultado era sempre "15-Jan". No PHP 5.6 do legado, a conta não gerava aviso, e a tela mostrava a data errada. No PHP 8.5 do projeto, a conta ainda dá 1209627, mas emite o aviso `A non-numeric value encountered`. O Laravel transforma esse aviso em `ErrorException`, então a listagem responderia com erro 500. A correção guarda o timestamp inteiro e calcula as duas datas a partir dele. Um empréstimo em 20-Nov, por exemplo, mostra a devolução em 04-Dec.
+
+**Teste:** `tests/Feature/LoanTest.php`, método `test_index_lists_open_loans_with_return_date_14_days_later`, que cria um empréstimo em 20/11/2026 e exige `issued_at` igual a "20-Nov" e `return_at` igual a "04-Dec".
