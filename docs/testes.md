@@ -1,0 +1,133 @@
+# Comportamentos e os testes que os cobrem
+
+Este documento liga cada mudança de comportamento dos PRs ao teste que a cobre. O "Antes" é o commit `6e62b3e`, o legado já migrado para o Laravel 13. Os testes de caracterização do PR #1 fixaram o comportamento legado. Quando um PR mudou um comportamento de propósito, ele ajustou ou criou o teste correspondente.
+
+Cada teste aparece como `arquivo::método`, com o caminho a partir de `tests/`. Todos foram conferidos no `master` em `6ce9a2d`, salvo quando a linha diz outra coisa. As mudanças só de front entram como conferência manual no navegador. Ainda não há prints dessas conferências no repositório.
+
+Para rodar os testes:
+
+```bash
+sail test
+```
+
+Para rodar um arquivo ou um método só:
+
+```bash
+sail test tests/Feature/BooksTest.php
+sail test --filter=test_store_requires_a_signed_in_librarian
+```
+
+Os números oficiais de testes e asserções são os do CI de cada PR.
+
+## Fundação
+
+| PR | Comportamento ou defeito | Antes e depois | Teste que cobre |
+|---|---|---|---|
+| #1 | POST sem token CSRF | Aceito no legado, que não protegia as rotas `resource`. Agora responde 419. | Sem teste automatizado. O Laravel desliga a checagem de CSRF nos testes. |
+| #1 | Formato do erro JSON | De `{"error":{"message"}}` para `{"message"}`. | `Feature/DomainExceptionRenderingTest.php::test_ajax_gets_the_message_without_debug` |
+| #1 | Mensagens na tela com `{{ }}` | Interpretadas como HTML. Agora são escapadas. | Sem teste automatizado. |
+| #4 | Erro de domínio (não encontrado, regra de negócio) | Virava 500, e a mensagem só aparecia com debug. Agora responde 404 ou 422 só com a mensagem. | `Feature/DomainExceptionRenderingTest.php::test_ajax_gets_status_with_only_the_message_with_debug`, `Feature/DomainExceptionRenderingTest.php::test_page_request_keeps_the_status_and_is_not_json`, `Unit/Exceptions/DomainHttpExceptionTest.php::test_exception_carries_message_and_client_error_status` |
+| #4 | Listas de referência das telas | Cada tela criava um `HomeController` e rodava as três consultas. Agora recebe só as listas que usa, na mesma ordem. | `Feature/ReferenceListsTest.php::test_page_receives_book_categories_sorted_by_name`, `Feature/ReferenceListsTest.php::test_page_receives_branches_and_student_categories_sorted_by_id`, `Feature/ReferenceListsTest.php::test_composer_keeps_a_list_passed_by_the_controller` |
+| #13 | Erro inesperado (500) no AJAX | Mostrava o stack trace com debug ligado. Agora, com `APP_DEBUG=false`, responde `{"message":"Server Error"}`. | `Feature/BusinessMessagesWithoutDebugTest.php::test_unexpected_error_hides_the_details` |
+| #13 | Mensagens de negócio sem debug | Dependiam do debug ligado no `phpunit.xml`. Agora saem iguais com o debug desligado. | `Feature/BusinessMessagesWithoutDebugTest.php::test_unknown_copy_keeps_the_message`, `Feature/BusinessMessagesWithoutDebugTest.php::test_unknown_student_keeps_the_message`, `Feature/BusinessMessagesWithoutDebugTest.php::test_loan_beyond_limit_keeps_the_message`, `Feature/BusinessMessagesWithoutDebugTest.php::test_wrong_password_keeps_the_message` |
+| #13 | Erro inesperado (500) fora do AJAX | Mostrava o stack trace. Agora mostra a página "Server Error" do Laravel. | Sem teste automatizado. |
+
+## Catálogo
+
+| PR | Comportamento ou defeito | Antes e depois | Teste que cobre |
+|---|---|---|---|
+| #1, #11 | Cadastro de livro sem login | Barrado só pelo `NOT NULL` do banco, com 500. Agora responde 401. | `Feature/BooksTest.php::test_store_requires_a_signed_in_librarian` |
+| #11 | Cadastro de livro inválido | Respondia 500. Agora responde 422 com a mensagem do campo. | `Feature/BooksTest.php::test_store_with_incomplete_data_returns_422_with_message`, `Feature/BooksTest.php::test_store_without_book_data_returns_422`, `Feature/BooksTest.php::test_store_with_unknown_category_returns_422` |
+| #11 | Número negativo de exemplares | Aceito. Agora é recusado com 422. | `Feature/BooksTest.php::test_store_with_negative_number_of_copies_returns_422` |
+| #11 | Título, autor ou descrição só com espaços | Aceitos. Agora são recusados com 422. | `Feature/BooksTest.php::test_store_with_blank_text_fields_returns_422` |
+| #11 | Falha ao gravar um exemplar | Controle manual com uma flag de erro. Agora o livro e os exemplares entram na mesma transação, e nada é gravado. | `Unit/Services/AddBookServiceTest.php::test_nothing_is_saved_when_a_copy_insert_fails` |
+| #11 | Detalhe de exemplar inexistente | Respondia 500. Agora responde 404 com a mesma mensagem. | `Feature/BooksTest.php::test_edit_with_unknown_copy_returns_404_with_message`, `Unit/Services/CopyDetailsServiceTest.php::test_unknown_copy_throws_not_found` |
+| #11 | Rotas vazias de `/books` (`PUT` e `DELETE`) | Respondiam 200 com o corpo vazio. Agora respondem 405. | `Feature/BooksTest.php::test_unused_resource_routes_are_gone` |
+| #11 | Chaves `avaliable` e `avaliability` no JSON | Grafia errada. Agora são `available` e `availability`. | `Feature/BooksTest.php::test_index_lists_books_with_copy_counts`, `Feature/BooksTest.php::test_show_searches_title_or_author_and_reports_availability` |
+| #11 | Consultas da listagem de livros | 1 consulta mais 2 por livro. Agora é 1 consulta. | `Feature/BooksTest.php::test_index_runs_a_single_query_whatever_the_number_of_books` |
+| #1 | Filtro de categoria vazio | Mantido: lista todos os livros. Com `has()` no lugar de `filled()`, viria vazio. | `Feature/BooksTest.php::test_index_ignores_empty_category_filter` |
+
+## Empréstimos
+
+| PR | Comportamento ou defeito | Antes e depois | Teste que cobre |
+|---|---|---|---|
+| #1 (`3c05f23`) | Bug do "15-Jan" na data de devolução | Sempre 15-Jan no PHP 5.6 e 500 no Laravel 13. Agora é a data do empréstimo mais 14 dias. | `Feature/LoanTest.php::test_index_lists_open_loans_with_return_date_14_days_later` |
+| #7 | Devolução | Feita por `GET /issue-log/{id}/edit`. Agora é `POST /issue-log/{id}/return`, e o `GET` responde 404. | `Feature/LoanTest.php::test_returns_lent_copy`, `Feature/LoanTest.php::test_get_edit_no_longer_returns_copy`, `Unit/Services/IssueBookServiceTest.php::test_returns_lent_copy` |
+| #7 | Empréstimo para aluno inexistente | Respondia 500. Agora responde 404. | `Feature/LoanTest.php::test_does_not_issue_to_unknown_student`, `Unit/Services/IssueBookServiceTest.php::test_throws_when_student_does_not_exist` |
+| #7 | Empréstimo para aluno não aprovado | Respondia 500. Agora responde 422. | `Feature/LoanTest.php::test_does_not_issue_to_student_not_approved`, `Unit/Services/IssueBookServiceTest.php::test_throws_when_student_is_not_approved` |
+| #7 | Empréstimo acima do limite da categoria | Respondia 500. Agora responde 422. | `Feature/LoanTest.php::test_does_not_issue_beyond_category_limit`, `Unit/Services/IssueBookServiceTest.php::test_throws_when_student_reached_category_limit` |
+| #7 | Empréstimo de exemplar inexistente | Respondia 500. Agora responde 404. | `Feature/LoanTest.php::test_does_not_issue_unknown_copy`, `Unit/Services/IssueBookServiceTest.php::test_throws_when_copy_does_not_exist` |
+| #7 | Empréstimo de exemplar já emprestado | Respondia 500. Agora responde 422. | `Feature/LoanTest.php::test_does_not_issue_copy_already_lent`, `Unit/Services/IssueBookServiceTest.php::test_throws_when_copy_is_unavailable` |
+| #7 | Devolução de exemplar que não está emprestado | Respondia 500. Agora responde 404. | `Feature/LoanTest.php::test_does_not_return_copy_that_is_not_lent`, `Unit/Services/IssueBookServiceTest.php::test_throws_when_returning_copy_that_is_not_lent` |
+| #7 | IDs não numéricos no empréstimo | Sem validação de entrada. Agora responde 422. | `Feature/LoanTest.php::test_does_not_issue_with_non_numeric_ids` |
+| #7 | Listagem com livro do exemplar inexistente | Respondia 500. Agora devolve `book_name: null`. | Sem teste automatizado. |
+| #7 | Ordem das chaves no JSON da listagem | Mudou, sem efeito nas telas, que leem por nome. | Sem teste automatizado. |
+| #24 (aberto) | Rotas vazias de `/issue-log` (`create`, `show`, `update`, `destroy`) | Respondiam 200 com o corpo vazio. Passam a responder 404. | `Feature/LoanTest.php::test_resource_routes_without_implementation_no_longer_exist`, só na branch `refactor/log-controller-dead-code`. Ainda não está no `master`. |
+
+## Estudantes
+
+| PR | Comportamento ou defeito | Antes e depois | Teste que cobre |
+|---|---|---|---|
+| #6, #8 | Aprovação e rejeição com `flag` 1 ou 0 | Mantidas. | `Feature/StudentTest.php::test_update_with_flag_1_approves`, `Feature/StudentTest.php::test_update_with_flag_0_rejects` |
+| #8 | `GET /student/{id}` de aluno inexistente | Respondia 500, com a mensagem só por causa do debug. Agora responde 404 com `{"message":"Invalid Student ID"}`. | `Feature/StudentTest.php::test_show_unknown_student_returns_404_with_only_the_message`, `Feature/StudentServiceTest.php::test_unknown_student_returns_null` |
+| #8 | `PUT /student/{id}` com `flag` ausente ou diferente de 0 e 1 | Aprovava ou rejeitava conforme o valor. Agora responde 422 e não altera o aluno. | `Feature/StudentTest.php::test_update_with_invalid_flag_returns_422_and_changes_nothing` |
+| #8 | `PUT` de aluno inexistente sem `flag` | Mantido: 404 antes de olhar o `flag`. | `Feature/StudentTest.php::test_update_unknown_student_returns_404_even_without_flag` |
+| #8 | Consultas da ficha do aluno | 4 consultas mais 2 por empréstimo. Agora são no máximo 6, com o JSON igual. | `Feature/StudentServiceTest.php::test_number_of_queries_does_not_grow_with_the_number_of_loans`, `Feature/StudentTest.php::test_show_approved_student_has_exactly_these_keys_in_this_order` |
+| #8 | Ficha com exemplar ou livro inexistente | Continua 500. Só a mensagem interna do PHP mudou. Acontece só com dados inconsistentes. | Sem teste automatizado. |
+| #18 | `PUT` de aluno inexistente | Continua 404, mas a mensagem passa de `No query results for model [App\Models\Student] 999` para `Invalid Student ID`. | `Feature/StudentTest.php::test_update_unknown_student_returns_only_the_domain_message` |
+| #18 | Rotas vazias de `/student` | `POST /student` e `DELETE /student/{id}` passam de 200 vazio para 405. `GET /student/{id}/edit` passa de 200 vazio para 404. | `Feature/StudentTest.php::test_resource_routes_without_implementation_no_longer_exist` |
+| #9 | Cadastro público com erro de validação | Curso e categoria voltavam para a primeira opção. Agora continuam selecionados. | `Feature/StudentPagesTest.php::test_registration_form_keeps_the_chosen_branch_and_category_after_an_error` |
+
+## Contas
+
+| PR | Comportamento ou defeito | Antes e depois | Teste que cobre |
+|---|---|---|---|
+| #1 | Cadastro de bibliotecário sem nome | Quebrava no modo estrito do MySQL (`name` e `remember_token` `NOT NULL`). Agora cria a conta com `name` nulo. | `Feature/AccountTest.php::test_creates_librarian_account_without_name` |
+| #14 | Logout | Era `GET /sign-out`. Agora é `POST /sign-out` com `@csrf`, e o `GET` responde 405 sem encerrar a sessão. | `Feature/AccountTest.php::test_signs_out`, `Feature/AccountTest.php::test_sign_out_rejects_get_requests` |
+
+## Front
+
+Estas mudanças aparecem no navegador. Quando existe um teste do lado do servidor, ele está indicado. Nenhuma tem print no repositório.
+
+| PR | Comportamento ou defeito | Antes e depois | Teste que cobre |
+|---|---|---|---|
+| #4 | Leitura das mensagens de erro no JavaScript | Usava `eval`. Agora usa `JSON.parse`. | Conferência manual no navegador: pendente. |
+| #5 | Bibliotecas do front | jQuery 1.9.1, Underscore 1.8.3 e jQuery UI. Agora jQuery 3.8.0 e Underscore 1.13.8, sem jQuery UI. | `Feature/FrontendLibrariesTest.php::test_page_loads_the_current_front_libraries`, `Feature/FrontendLibrariesTest.php::test_library_files_exist`. Conferência manual no navegador: pendente. |
+| #5 | Templates Underscore | `<%= %>` interpretava HTML vindo do banco. Agora `<%- %>` escapa, salvo na disponibilidade da busca de livros. | Conferência manual no navegador: pendente. |
+| #5 | Dropdown do menu do usuário | Quebrava no jQuery novo, porque o link aponta para `#`. Agora abre com `data-target=".nav-user"`. | Conferência manual no navegador: pendente. |
+| #5 | `script.logs.js` | Usava `jQuery.parseJSON`. Agora usa `JSON.parse`. | Conferência manual no navegador: pendente. |
+| #7 | Tela de empréstimos (`script.logs.js`) | `$.ajax` direto, devolução por `GET` e `console.log`. Agora usa o `ajaxHelper` e envia o `POST` de devolução. | O `POST` está em `Feature/LoanTest.php::test_returns_lent_copy`. Conferência manual no navegador: pendente (o PR #7 relata a conferência, sem print). |
+| #9 | Erro na aprovação de estudante | O alerta mostrava a palavra "error". Agora mostra a mensagem do servidor. | Conferência manual no navegador: pendente (o PR #9 relata a conferência, sem print). |
+| #9 | Erro na listagem de estudantes | A tabela ficava parada sem aviso. Agora aparece um alerta com a mensagem do servidor. | Conferência manual no navegador: pendente. |
+| #9 | Listagens de aprovação e de aprovados | Código repetido nos dois scripts e templates. Agora há uma listagem comum e partials, com o mesmo HTML nas linhas. | `Feature/StudentPagesTest.php::test_list_page_has_filters_scripts_and_row_template`, `Feature/StudentPagesTest.php::test_approval_row_template_has_the_common_columns_and_the_buttons`, `Feature/StudentPagesTest.php::test_approved_row_template_has_the_common_columns_email_and_books`. Conferência manual no navegador: pendente. |
+| #9 | `console.log` e `flag` global na aprovação | Existiam. Agora saíram. | Conferência manual no navegador: pendente. |
+| #11 | Erro de console em `/add-books` | A tela tentava carregar uma tabela que não existe nela. Agora não há erro. | Conferência manual no navegador: pendente. |
+| #11 | Buscas e botão de disponibilidade | Um AJAX próprio por busca e um `console.log` esquecido. Agora usam o `ajaxHelper`, e o botão é montado no template. | Conferência manual no navegador: pendente. |
+| #11 | Começo e fim das páginas | Repetidos nos dois layouts. Agora vêm de `common/head` e `common/scripts`. | `Feature/FrontendLibrariesTest.php::test_page_loads_the_current_front_libraries` (os dois layouts). Conferência manual no navegador: pendente. |
+| #13 | Mensagem na tela para erro 500 | Mostrava a mensagem que viesse do servidor. Agora mostra "Something went wrong. Please try again.". | Conferência manual no navegador: pendente. |
+| #14 | Botões de logout na navbar e na leftbar | Eram links. Agora são formulários com botão, com a mesma aparência. | Conferência manual no navegador: pendente (o PR #14 relata a conferência, sem print no repositório). |
+
+## PRs sem mudança de comportamento
+
+Estes PRs não mudaram comportamento de propósito. Os testes indicados garantem que o comportamento ficou igual.
+
+| PR | O que fez | Teste que garante |
+|---|---|---|
+| #2, #3, #10, #15, #17, #23 | Documentação e CI. | Não se aplica. |
+| #6 | Escopos e relações no `Student` e Form Request no cadastro público. | `Feature/StudentModelTest.php::test_pending_scope_returns_only_students_waiting_for_approval`, `Feature/StudentModelTest.php::test_loaded_relations_do_not_replace_the_id_columns_in_json`, `Feature/StudentTest.php::test_invalid_registration_redirects_even_when_the_request_asks_for_json` |
+| #12 | `AuthService` e `SignInRequest` no login. | `Feature/AccountTest.php::test_does_not_sign_in_with_wrong_password`, `Unit/Exceptions/AuthServiceTest.php::test_remember_flag_is_passed` |
+| #16 | Remoção de `sortQuery()` e `paginateQuery()` do `BaseController`. | Suíte completa, sem teste novo. |
+| #19 | `URL::route` trocado por `route()` nas views de conta. | `Feature/RouteAccessTest.php::test_guest_page_is_shown_to_visitors` |
+| #20 | Testes unitários do `AuthService`. | `Unit/Services/AuthServiceTest.php::test_authenticates_user_with_valid_credentials`, `Unit/Services/AuthServiceTest.php::test_throws_when_password_is_invalid`, `Unit/Services/AuthServiceTest.php::test_throws_when_user_does_not_exist` |
+| #21 | `CreateAccountRequest` no cadastro de conta. | `Feature/AccountTest.php::test_create_account_requires_matching_passwords`, `Feature/AccountTest.php::test_create_account_rejects_duplicated_username` |
+| #22 | Trait `Filterable` no lugar de `BaseController::filterQuery`. | `Feature/BooksTest.php::test_index_filters_by_category`, `Feature/StudentTest.php::test_listing_filters_by_branch`, `Feature/StudentTest.php::test_pending_listing_filters_by_branch` |
+
+## Mudanças ainda sem teste automatizado
+
+- POST sem token CSRF responde 419 (#1). O Laravel desliga a checagem de CSRF nos testes.
+- Mensagens na tela escapadas pelo `{{ }}` (#1).
+- Página "Server Error" num 500 fora do AJAX (#13).
+- Listagem de empréstimos com `book_name: null` quando o livro não existe, e a nova ordem das chaves (#7).
+- Mensagem interna diferente na ficha do aluno com dados inconsistentes, que continua 500 (#8).
+- Todas as linhas da seção Front que dependem só da conferência manual no navegador, ainda sem print.
+- O teste das rotas vazias de `/issue-log` só entra no `master` com o merge do #24.
