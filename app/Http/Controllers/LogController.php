@@ -42,11 +42,6 @@ class LogController extends BaseController
         });
     }
 
-    public function create()
-    {
-        //
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -62,11 +57,6 @@ class LogController extends BaseController
         return 'Successfully Issued';
     }
 
-    public function show($id)
-    {
-        //
-    }
-
     public function returnCopy($id)
     {
         if (! ctype_digit((string) $id)) {
@@ -76,16 +66,6 @@ class LogController extends BaseController
         (new IssueBookService)->returnCopy((int) $id);
 
         return 'Successfully returned';
-    }
-
-    public function update($id)
-    {
-        //
-    }
-
-    public function destroy($id)
-    {
-        //
     }
 
     public function renderLogs()

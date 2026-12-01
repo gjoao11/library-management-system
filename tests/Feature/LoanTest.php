@@ -8,6 +8,7 @@ use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -142,6 +143,27 @@ class LoanTest extends TestCase
             ->assertNotFound();
 
         $this->assertSame('0', $log->fresh()->return_time);
+    }
+
+    public static function removedResourceRoutes(): array
+    {
+        return [
+            'create (GET /issue-log/create)' => ['get', '/issue-log/create'],
+            'show (GET /issue-log/{id})' => ['get', '/issue-log/{id}'],
+            'update (PUT /issue-log/{id})' => ['put', '/issue-log/{id}'],
+            'update (PATCH /issue-log/{id})' => ['patch', '/issue-log/{id}'],
+            'destroy (DELETE /issue-log/{id})' => ['delete', '/issue-log/{id}'],
+        ];
+    }
+
+    #[DataProvider('removedResourceRoutes')]
+    public function test_resource_routes_without_implementation_no_longer_exist(string $method, string $uri): void
+    {
+        // Mudança de propósito: antes respondiam 200 com o corpo vazio, porque os métodos eram vazios.
+        // O empréstimo existe, para mostrar que a rota sumiu, e não que o registro falta.
+        $log = Logs::factory()->create();
+
+        $this->ajax()->{$method}(str_replace('{id}', (string) $log->id, $uri))->assertNotFound();
     }
 
     public function test_index_lists_open_loans_with_return_date_14_days_later(): void
