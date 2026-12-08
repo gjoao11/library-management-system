@@ -8,15 +8,15 @@
 			<div class="module module-login span4 offset4">
 				<form class="form-vertical" action="{{ route('account-create-post') }}" method="POST">
 					<div class="module-head">
-						<h3>Sign Up</h3>
+						<h3>New librarian account</h3>
 					</div>
 					<div class="module-body">
 						<div class="control-group">
 							<div class="controls row-fluid">
-								<input class="span12" type="text" placeholder="Username" name="username" value="{{ old('login') }}"> 
-								@if($errors->has('login'))
-									{{ $errors->first('login')}}
-								@endif								
+								<input class="span12" type="text" placeholder="Username" name="username" value="{{ old('username') }}">
+								@if($errors->has('username'))
+									{{ $errors->first('username')}}
+								@endif
 							</div>
 						</div>
 						<div class="control-group">
@@ -43,7 +43,7 @@
 								@csrf
 							</div>
 						</div>
-						<a href="{{ route('account-sign-in') }}">Already A User?</a>
+						<a href="{{ route('home') }}">Back to the panel</a>
 					</div>
 				</form>
 			</div>

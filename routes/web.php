@@ -24,9 +24,6 @@ use Illuminate\Support\Facades\Route;
 // Unauthenticated group
 Route::middleware('guest')->group(function () {
 
-    // Create an account (POST)
-    Route::post('/create', [AccountController::class, 'postCreate'])->name('account-create-post');
-
     // Sign in (POST)
     Route::post('/sign-in', [AccountController::class, 'postSignIn'])->name('account-sign-in-post');
 
@@ -35,9 +32,6 @@ Route::middleware('guest')->group(function () {
 
     // Sign in (GET)
     Route::get('/sign-in', [AccountController::class, 'getSignIn'])->name('account-sign-in');
-
-    // Create an account (GET)
-    Route::get('/create', [AccountController::class, 'getCreate'])->name('account-create');
 
     // Student Registeration form
     Route::get('/student-registration', [StudentController::class, 'getRegistration'])->name('student-registration');
@@ -92,6 +86,12 @@ Route::middleware('auth')->group(function () {
 
     // Sign out (POST)
     Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
+
+    // Criação de contas de bibliotecário, só para o administrador (antes era pública)
+    Route::middleware('admin')->group(function () {
+        Route::get('/create', [AccountController::class, 'getCreate'])->name('account-create');
+        Route::post('/create', [AccountController::class, 'postCreate'])->name('account-create-post');
+    });
 
 });
 

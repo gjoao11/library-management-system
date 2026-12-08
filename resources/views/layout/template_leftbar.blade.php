@@ -36,6 +36,13 @@
                     <i class="menu-icon icon-list-ul"></i>View all books currently issued
                 </a>
             </li>
+            @if(auth()->user()?->is_admin)
+                <li>
+                    <a href="{{ route('account-create') }}">
+                        <i class="menu-icon icon-user"></i>Create librarian account
+                    </a>
+                </li>
+            @endif
         </ul>
         
         <ul class="widget widget-menu unstyled">
