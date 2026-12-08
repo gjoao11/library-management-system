@@ -82,6 +82,8 @@ Parte das decisões só pôde ser tomada com o código rodando. Estes foram os p
 
 ## 7. Evolução futura
 
+O andamento destes itens, junto com os defeitos que ainda existem, está em [`plano-evolucao.md`](plano-evolucao.md).
+
 Os itens estão na ordem sugerida. Há duas frentes que podem andar em paralelo: **back-end** (7.2 e 7.3) e **front-end** (7.4 e 7.5). O item 7.1 vem antes das duas e pode começar já, e a API (7.6) vem depois delas. Os demais pressupõem a refatoração dos módulos concluída.
 
 | Ordem | Item | Risco | Depende de |
