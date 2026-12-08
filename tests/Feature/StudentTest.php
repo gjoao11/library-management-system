@@ -143,7 +143,7 @@ class StudentTest extends TestCase
 
     public function test_show_lists_as_many_loans_as_books_issued_says(): void
     {
-        // Herdado do legado: o limite é o books_issued, não os empréstimos em aberto.
+        // Herdado do legado: o limite continua sendo o books_issued.
         $this->actingAsLibrarian();
         $student = Student::factory()->create(['books_issued' => 2]);
         $loans = Logs::factory()->count(3)->create(['student_id' => $student->student_id]);
@@ -152,6 +152,46 @@ class StudentTest extends TestCase
 
         $this->assertCount(2, $issued);
         $this->assertEmpty(array_diff(array_column($issued, 'book_issue_id'), $loans->pluck('book_issue_id')->all()));
+    }
+
+    public function test_show_lists_only_open_loans_newest_first(): void
+    {
+        // A7, mudança de propósito: antes a consulta não filtrava os devolvidos
+        // e ordenava por created_at, sempre nulo. Este teste trava o contrário.
+        $this->actingAsLibrarian();
+        $student = Student::factory()->create(['books_issued' => 2]);
+        $returned = Logs::factory()->create([
+            'student_id' => $student->student_id,
+            'issued_at' => (string) strtotime('2026-11-01 12:00:00 UTC'),
+            'return_time' => (string) strtotime('2026-11-05 12:00:00 UTC'),
+        ]);
+        $older = Logs::factory()->create([
+            'student_id' => $student->student_id,
+            'issued_at' => (string) strtotime('2026-11-10 12:00:00 UTC'),
+        ]);
+        $newer = Logs::factory()->create([
+            'student_id' => $student->student_id,
+            'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
+        ]);
+
+        $issued = $this->ajax()->get("/student/{$student->student_id}")->assertOk()->json('issued_books');
+
+        $this->assertSame([$newer->book_issue_id, $older->book_issue_id], array_column($issued, 'book_issue_id'));
+        $this->assertNotContains($returned->book_issue_id, array_column($issued, 'book_issue_id'));
+    }
+
+    public function test_show_student_whose_branch_and_category_no_longer_exist(): void
+    {
+        // A8: antes era erro 500 ao ler o nome de uma relação nula.
+        $this->actingAsLibrarian();
+        $student = Student::factory()->pending()->create();
+        Branch::whereKey($student->branch)->delete();
+        StudentCategories::whereKey($student->category)->delete();
+
+        $this->ajax()->get("/student/{$student->student_id}")
+            ->assertOk()
+            ->assertJsonPath('branch', null)
+            ->assertJsonPath('category', null);
     }
 
     public function test_show_approved_student_without_books_issued_lists_no_loans(): void

@@ -66,6 +66,19 @@ class IssueBookServiceTest extends TestCase
         (new IssueBookService)->issue($copy->issue_id, $student->student_id);
     }
 
+    public function test_throws_when_student_category_does_not_exist(): void
+    {
+        // A9: antes o firstOrFail lançava a ModelNotFoundException do Laravel.
+        $student = Student::factory()->create();
+        StudentCategories::whereKey($student->category)->delete();
+        $copy = Issue::factory()->create();
+
+        $this->expectException(DomainNotFoundException::class);
+        $this->expectExceptionMessage('Invalid Student Category');
+
+        (new IssueBookService)->issue($copy->issue_id, $student->student_id);
+    }
+
     public function test_throws_when_student_reached_category_limit(): void
     {
         $category = StudentCategories::factory()->create(['max_allowed' => 2]);
