@@ -21,7 +21,7 @@ class IssueBookService
             if (! $student) {
                 throw new DomainNotFoundException('Invalid Student ID');
             }
-            if ($student->approved !== 1) {
+            if (! $student->isApproved()) {
                 throw new BusinessRuleException('Student still not approved by Admin Librarian');
             }
 
