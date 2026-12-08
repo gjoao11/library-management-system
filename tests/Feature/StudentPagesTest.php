@@ -51,7 +51,7 @@ class StudentPagesTest extends TestCase
     }
 
     #[DataProvider('listPages')]
-    public function test_year_filter_lists_the_years_of_the_registered_students(string $uri): void
+    public function test_year_filter_lists_the_years_of_the_registered_students(string $uri, string $pageScript, string $templateId, string $tableId): void
     {
         // A10: antes o filtro tinha só 2011 a 2015, fixos na view.
         $this->actingAsLibrarian();
