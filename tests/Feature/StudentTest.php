@@ -198,6 +198,30 @@ class StudentTest extends TestCase
         $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 1]);
     }
 
+    public static function decidedStudents(): array
+    {
+        return [
+            'aprovado, aprovar de novo' => [['approved' => 1, 'rejected' => 0], '1'],
+            'aprovado, rejeitar' => [['approved' => 1, 'rejected' => 0], '0'],
+            'rejeitado, aprovar' => [['approved' => 0, 'rejected' => 1], '1'],
+            'rejeitado, rejeitar de novo' => [['approved' => 0, 'rejected' => 1], '0'],
+        ];
+    }
+
+    #[DataProvider('decidedStudents')]
+    public function test_update_only_accepts_pending_students(array $status, string $flag): void
+    {
+        // A5: antes, um rejeitado podia ser aprovado e ficava com approved=1 e rejected=1.
+        $this->actingAsLibrarian();
+        $student = Student::factory()->create($status);
+
+        $this->ajax()->put("/student/{$student->student_id}", ['flag' => $flag])
+            ->assertUnprocessable()
+            ->assertExactJson(['message' => 'Student is not waiting for approval']);
+
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id] + $status);
+    }
+
     public static function invalidFlags(): array
     {
         return [

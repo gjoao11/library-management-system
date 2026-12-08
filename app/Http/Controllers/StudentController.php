@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
 use App\Http\Requests\StudentRegistrationRequest;
 use App\Models\Student;
@@ -48,6 +49,12 @@ class StudentController extends BaseController
         // A tela de aprovação manda 1 (aprovar) ou 0 (rejeitar). Antes, qualquer
         // outro valor virava booleano e podia rejeitar o aluno sem querer.
         $flag = (bool) $request->validate(['flag' => 'required|in:0,1'])['flag'];
+
+        // Só o estudante pendente pode ser aprovado ou rejeitado. Antes, um
+        // rejeitado podia ser aprovado e ficar com approved=1 e rejected=1.
+        if (! $student->isPending()) {
+            throw new BusinessRuleException('Student is not waiting for approval');
+        }
 
         if ($flag) {
             // if student is approved
