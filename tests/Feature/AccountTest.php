@@ -23,7 +23,7 @@ class AccountTest extends TestCase
             'password_again' => 'segredo',
         ]);
 
-        // A mensagem promete um e-mail que nunca é enviado.
+        // A3: antes a mensagem prometia um e-mail de ativação que nunca era enviado.
         $response->assertRedirect('/sign-in')
             ->assertSessionHas('global', 'Your account has been created. You can sign in now.');
 
