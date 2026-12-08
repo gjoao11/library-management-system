@@ -115,7 +115,7 @@ Estes PRs não mudaram comportamento de propósito. Os testes indicados garantem
 |---|---|---|
 | #2, #3, #10, #15, #17, #23 | Documentação e CI. | Não se aplica. |
 | #6 | Escopos e relações no `Student` e Form Request no cadastro público. | `Feature/StudentModelTest.php::test_pending_scope_returns_only_students_waiting_for_approval`, `Feature/StudentModelTest.php::test_loaded_relations_do_not_replace_the_id_columns_in_json`, `Feature/StudentTest.php::test_invalid_registration_redirects_even_when_the_request_asks_for_json` |
-| #12 | `AuthService` e `SignInRequest` no login. | `Feature/AccountTest.php::test_does_not_sign_in_with_wrong_password`, `Unit/Exceptions/AuthServiceTest.php::test_remember_flag_is_passed` |
+| #12 | `AuthService` e `SignInRequest` no login. | `Feature/AccountTest.php::test_does_not_sign_in_with_wrong_password`, `Unit/Services/AuthServiceTest.php::test_remember_flag_sets_remember_token` |
 | #16 | Remoção de `sortQuery()` e `paginateQuery()` do `BaseController`. | Suíte completa, sem teste novo. |
 | #19 | `URL::route` trocado por `route()` nas views de conta. | `Feature/RouteAccessTest.php::test_guest_page_is_shown_to_visitors` |
 | #20 | Testes unitários do `AuthService`. | `Unit/Services/AuthServiceTest.php::test_authenticates_user_with_valid_credentials`, `Unit/Services/AuthServiceTest.php::test_throws_when_password_is_invalid`, `Unit/Services/AuthServiceTest.php::test_throws_when_user_does_not_exist` |
