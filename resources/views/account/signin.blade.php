@@ -38,7 +38,7 @@
 								</label>
 							</div>
 						</div>
-						<a href="{{ route('account-create') }}">New librarian? Sign Up</a>
+						New librarian? Ask the administrator for an account.
 					</div>
 				</form>
 			</div>

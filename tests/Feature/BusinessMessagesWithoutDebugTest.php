@@ -77,6 +77,6 @@ class BusinessMessagesWithoutDebugTest extends TestCase
             'username' => $user->username,
             'password' => 'errada',
         ])->assertRedirect('/sign-in')
-            ->assertSessionHas('global', 'Wrong Email or Wrong Password.');
+            ->assertSessionHas('global', 'Wrong username or password.');
     }
 }

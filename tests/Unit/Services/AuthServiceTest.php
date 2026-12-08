@@ -49,4 +49,41 @@ class AuthServiceTest extends TestCase
 
         (new AuthService)->attempt('inexistente', 'segredo');
     }
+
+    public function test_exception_has_message_and_status_401(): void
+    {
+        try {
+            (new AuthService)->attempt('inexistente', 'segredo');
+            $this->fail('InvalidCredentialsException não foi lançada.');
+        } catch (InvalidCredentialsException $e) {
+            $this->assertSame('Wrong username or password.', $e->getMessage());
+            $this->assertSame(401, $e->getStatusCode());
+        }
+    }
+
+    public function test_remember_flag_sets_remember_token(): void
+    {
+        $user = User::factory()->create([
+            'username' => 'bibliotecario',
+            'password' => Hash::make('segredo'),
+            'remember_token' => null,
+        ]);
+
+        (new AuthService)->attempt('bibliotecario', 'segredo', true);
+
+        $this->assertNotNull($user->fresh()->remember_token);
+    }
+
+    public function test_without_remember_flag_keeps_remember_token_empty(): void
+    {
+        $user = User::factory()->create([
+            'username' => 'bibliotecario',
+            'password' => Hash::make('segredo'),
+            'remember_token' => null,
+        ]);
+
+        (new AuthService)->attempt('bibliotecario', 'segredo');
+
+        $this->assertNull($user->fresh()->remember_token);
+    }
 }

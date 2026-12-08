@@ -18,7 +18,6 @@ class RouteAccessTest extends TestCase
     {
         return [
             'login' => ['/sign-in'],
-            'criação de conta' => ['/create'],
             'cadastro de estudante' => ['/student-registration'],
         ];
     }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\DomainHttpException;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Equivalentes aos filtros `auth` e `guest` do app/filters.php do 4.2.
         $middleware->redirectGuestsTo('/sign-in');
         $middleware->redirectUsersTo('/');
+
+        $middleware->alias([
+            'admin' => EnsureUserIsAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $rendersJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();

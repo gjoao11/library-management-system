@@ -28,11 +28,12 @@ class DatabaseSeeder extends Seeder
 
         DB::transaction(function () use ($data, $timestamps) {
 
-            // Usuário bibliotecário
+            // Usuário bibliotecário, que também é o administrador (cria as outras contas)
             $userId = DB::table('users')->insertGetId([
                 'name' => $data['user']['name'],
                 'username' => $data['user']['username'],
                 'password' => Hash::make($data['user']['password']),
+                'is_admin' => true,
                 'verification_status' => 0,
             ] + $timestamps);
 
