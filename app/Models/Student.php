@@ -49,4 +49,20 @@ class Student extends Model
     {
         $query->where('approved', 1)->where('rejected', 0);
     }
+
+    /**
+     * Mesma regra do scope pending, para um estudante já carregado.
+     */
+    public function isPending(): bool
+    {
+        return (int) $this->approved === 0 && (int) $this->rejected === 0;
+    }
+
+    /**
+     * Mesma regra do scope approved: aprovado e não rejeitado.
+     */
+    public function isApproved(): bool
+    {
+        return (int) $this->approved === 1 && (int) $this->rejected === 0;
+    }
 }

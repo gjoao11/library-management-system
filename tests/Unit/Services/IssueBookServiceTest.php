@@ -54,6 +54,18 @@ class IssueBookServiceTest extends TestCase
         (new IssueBookService)->issue($copy->issue_id, $student->student_id);
     }
 
+    public function test_throws_when_student_is_approved_and_rejected(): void
+    {
+        // A6: o estado inconsistente que A5 passa a impedir não pode pegar livro.
+        $student = Student::factory()->create(['approved' => 1, 'rejected' => 1]);
+        $copy = Issue::factory()->create();
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('Student still not approved by Admin Librarian');
+
+        (new IssueBookService)->issue($copy->issue_id, $student->student_id);
+    }
+
     public function test_throws_when_student_reached_category_limit(): void
     {
         $category = StudentCategories::factory()->create(['max_allowed' => 2]);
