@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Página de exemplo do layout novo (fase B). Sai na fase C.
+Route::view('/ui-exemplo', 'ui-exemplo')->name('ui-exemplo');
+
 // Unauthenticated group
 Route::middleware('guest')->group(function () {
 
@@ -41,7 +44,6 @@ Route::middleware('guest')->group(function () {
 
     // Student Registeration form
     Route::get('/student-registration', [StudentController::class, 'getRegistration'])->name('student-registration');
-
 });
 
 // Busca pública de livros: aberta a visitantes e ao bibliotecário logado
@@ -91,5 +93,4 @@ Route::middleware('auth')->group(function () {
 
     // Sign out (POST)
     Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
-
 });

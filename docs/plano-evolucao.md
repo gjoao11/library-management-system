@@ -68,7 +68,7 @@ Os itens escolhidos estão no `master`, cada um com seu teste, e as linhas corre
 - Instalar Alpine.js e DaisyUI pelo npm e versionar o `package-lock.json`.
 - Criar um layout novo que carrega os arquivos gerados com `@vite`. Ele é separado dos layouts atuais, porque DaisyUI e Bootstrap usam as mesmas classes (`btn`, `alert`, `navbar`).
 - Rodar `npm ci` e `npm run build` no CI. O Node roda pelo Sail, para todos usarem a mesma versão.
-- Escolher o pacote de ícones: `mallardduck/blade-lucide-icons` (sugestão do plano) ou `owenvoke/blade-fontawesome`.
+- Instalar o pacote de ícones `mallardduck/blade-lucide-icons` (decisão na seção 7).
 - **Pronto quando:** o CI gera o build, uma página de exemplo usa o layout novo e as telas atuais continuam iguais.
 
 ## 4. Fase C: front novo (7.5)
@@ -142,9 +142,4 @@ O [`testes.md`](testes.md) tem cerca de 15 linhas com "Conferência manual no na
 | Como criar contas de bibliotecário | Só um administrador cria contas, pelo `/create`. O primeiro admin vem do seeder ou do comando `app:make-admin` | A1 e tela 2 da fase C |
 | Quantidade de exemplares no cadastro de livro | Obrigatória, inteira e maior que 0 | A13 e tela 5 |
 | Corrigir A10 a A13 no front atual ou esperar a fase C | Corrigir agora | Fase A |
-
-Fica em aberto:
-
-| Decisão | Opções | Afeta |
-|---|---|---|
-| Pacote de ícones | Lucide ou Font Awesome atual | Fase B |
+| Pacote de ícones | Lucide (`mallardduck/blade-lucide-icons`). O Font Awesome 3 sai no fim da fase C, e os ícones Lucide são SVG inline, sem fonte para carregar | Fase B e telas da fase C |
