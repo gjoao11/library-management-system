@@ -41,6 +41,13 @@ class AppServiceProvider extends ServiceProvider
                 'student_categories_list' => fn (ReferenceLists $lists) => $lists->studentCategories(),
             ]),
         );
+
+        View::composer(
+            ['panel.students', 'panel.approval'],
+            fn (ViewInstance $view) => $this->fillMissing($view, [
+                'student_years' => fn (ReferenceLists $lists) => $lists->studentYears(),
+            ]),
+        );
     }
 
     private function fillMissing(ViewInstance $view, array $lists): void

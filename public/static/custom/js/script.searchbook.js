@@ -1,6 +1,6 @@
 function loadResults(string){
     var url = config.path.ajax 
-            + "/books/" + string;
+            + "/books/" + encodeURIComponent(string);
 
     var table = $('#book-results'),
         table_parent_row = table.parents('.row'),

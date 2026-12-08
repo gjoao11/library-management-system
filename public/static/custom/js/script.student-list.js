@@ -3,20 +3,23 @@
 // (script.students.js), que antes repetiam este código inteiro.
 var studentList = (function(){
 
-    // Mesma URL de antes: o curso sempre vai; ano e categoria só quando não
-    // estão em "All" (valor 0).
+    // Cada filtro só vai na URL quando não está em "All" (valor 0).
     function filtersQuery() {
-        var query = 'branch=' + $('#branch_select').val();
+        var query = [];
+
+        if ($('#branch_select').val() != 0) {
+            query.push('branch=' + encodeURIComponent($('#branch_select').val()));
+        }
 
         if ($('#year_select').val() != 0) {
-            query += '&year=' + $('#year_select').val();
+            query.push('year=' + encodeURIComponent($('#year_select').val()));
         }
 
         if ($('#category_select').val() != 0) {
-            query += '&category=' + $('#category_select').val();
+            query.push('category=' + encodeURIComponent($('#category_select').val()));
         }
 
-        return query;
+        return query.join('&');
     }
 
     function load(options) {

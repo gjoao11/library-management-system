@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -36,6 +37,7 @@ class StudentPagesTest extends TestCase
             ->assertSee('<select class="span3" id="branch_select">', false)
             ->assertSee('<option value="'.$branch->id.'">SI</option>', false)
             ->assertSee('<option value="'.$category->cat_id.'">Docente</option>', false)
+            ->assertSee('<option value="0">All Branches</option>', false)
             ->assertSee('<option value="0">All Years</option>', false)
             ->assertSee('<tbody id="'.$tableId.'">', false)
             // a listagem comum precisa vir antes do script da página, e o template depois dos dois
@@ -46,6 +48,26 @@ class StudentPagesTest extends TestCase
                 'static/custom/js/'.$pageScript,
                 '<script type="text/template" id="'.$templateId.'">',
             ], false);
+    }
+
+    #[DataProvider('listPages')]
+    public function test_year_filter_lists_the_years_of_the_registered_students(string $uri, string $pageScript, string $templateId, string $tableId): void
+    {
+        // A10: antes o filtro tinha só 2011 a 2015, fixos na view.
+        $this->actingAsLibrarian();
+        Student::factory()->create(['year' => 2024]);
+        Student::factory()->pending()->create(['year' => 2026]);
+        Student::factory()->rejected()->create(['year' => 2024]);
+
+        $this->get($uri)
+            ->assertOk()
+            ->assertSeeInOrder([
+                '<option value="0">All Years</option>',
+                '<option value="2026">2026</option>',
+                '<option value="2024">2024</option>',
+                '</select>',
+            ], false)
+            ->assertDontSee('<option>2015</option>', false);
     }
 
     public function test_approval_row_template_has_the_common_columns_and_the_buttons(): void

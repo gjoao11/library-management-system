@@ -47,8 +47,8 @@ Route::middleware('guest')->group(function () {
 // Busca pública de livros: aberta a visitantes e ao bibliotecário logado
 Route::get('/book', [BooksController::class, 'searchBook'])->name('search-book');
 
-// Leituras do catálogo ficam públicas: a busca pública de livros (/book) usa o show
-Route::resource('books', BooksController::class)->only(['index', 'show']);
+// Listagem do catálogo, pública. A busca (show) fica no fim do arquivo.
+Route::resource('books', BooksController::class)->only(['index']);
 
 // Authenticated group
 Route::middleware('auth')->group(function () {
@@ -64,7 +64,8 @@ Route::middleware('auth')->group(function () {
 
     // Cadastro de livros (POST /books) e detalhes do exemplar (GET /books/{id}/edit,
     // que mostra quem está com ele), só para o bibliotecário logado
-    Route::resource('books', BooksController::class)->only(['store', 'edit']);
+    // O id do exemplar é sempre número, para "/edit" não ser confundido com parte de uma busca.
+    Route::resource('books', BooksController::class)->only(['store', 'edit'])->where(['book' => '[0-9]+']);
 
     // Students
     Route::get('/registered-students', [StudentController::class, 'renderStudents'])->name('registered-students');
@@ -93,3 +94,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
 
 });
+
+// Busca de livros, pública (a busca pública /book e a página inicial usam). O termo
+// pode ter "/" (por exemplo "Entrada/Saída"), por isso aceita qualquer texto. Fica
+// por último para não engolir GET /books/{id}/edit.
+Route::get('/books/{book}', [BooksController::class, 'show'])->where('book', '.+')->name('books.show');

@@ -27,7 +27,7 @@ class StoreBookRequest extends FormRequest
             'book.author' => 'required|string|max:1000',
             'book.description' => 'required|string',
             'book.category' => 'required|integer|exists:book_categories,id',
-            'book.number' => 'nullable|integer|min:0',
+            'book.number' => 'required|integer|min:1',
         ];
     }
 
@@ -53,7 +53,7 @@ class StoreBookRequest extends FormRequest
             'author' => $book['author'],
             'description' => $book['description'],
             'category' => (int) $book['category'],
-            'number' => (int) ($book['number'] ?? 0),
+            'number' => (int) $book['number'],
         ];
     }
 }
