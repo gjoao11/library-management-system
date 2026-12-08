@@ -188,4 +188,16 @@ class LoanTest extends TestCase
             ->assertJsonPath('0.issued_at', '20-Nov')
             ->assertJsonPath('0.return_at', '04-Dec');
     }
+
+    public function test_index_lists_loan_whose_student_no_longer_exists(): void
+    {
+        // A8: antes era erro 500 ao montar o nome de um estudante apagado.
+        $log = Logs::factory()->create();
+        Student::whereKey($log->student_id)->delete();
+
+        $this->ajax()->get('/issue-log')
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.student_name', null);
+    }
 }

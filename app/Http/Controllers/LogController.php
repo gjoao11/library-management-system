@@ -35,7 +35,7 @@ class LogController extends BaseController
                 'book_issue_id' => $log->book_issue_id,
                 'student_id' => $log->student_id,
                 'book_name' => $log->issue ? ($books[$log->issue->book_id]->title ?? null) : null,
-                'student_name' => $log->student->first_name.' '.$log->student->last_name,
+                'student_name' => $log->student ? $log->student->first_name.' '.$log->student->last_name : null,
                 'issued_at' => date('d-M', $issued_timestamp),
                 'return_at' => date('d-M', $issued_timestamp + 1209600),
             ];
