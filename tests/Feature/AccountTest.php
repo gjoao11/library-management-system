@@ -25,7 +25,7 @@ class AccountTest extends TestCase
 
         // A mensagem promete um e-mail que nunca é enviado.
         $response->assertRedirect('/sign-in')
-            ->assertSessionHas('global', 'Your account has been created. We have sent you an email to activate your account');
+            ->assertSessionHas('global', 'Your account has been created. You can sign in now.');
 
         $user = User::where('username', 'novo_bibliotecario')->firstOrFail();
         $this->assertNull($user->name);
@@ -74,7 +74,7 @@ class AccountTest extends TestCase
             'username' => $user->username,
             'password' => 'errada',
         ])->assertRedirect('/sign-in')
-            ->assertSessionHas('global', 'Wrong Email or Wrong Password.');
+            ->assertSessionHas('global', 'Wrong username or password.');
 
         $this->assertGuest();
     }
