@@ -36,6 +36,24 @@ jobs:
 
       - run: vendor/bin/pint --test
 
+  build:
+    name: Build do front (Node 24)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Mesma versão major do Node do Sail (NODE_VERSION no Dockerfile do runtime).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      # npm ci falha se o package-lock.json não bater com o package.json.
+      - run: npm ci
+
+      - run: npm run build
+
   tests:
     name: Testes (PHP 8.5 + MySQL 8.4)
     runs-on: ubuntu-latest
