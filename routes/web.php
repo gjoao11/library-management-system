@@ -42,13 +42,13 @@ Route::middleware('guest')->group(function () {
     // Student Registeration form
     Route::get('/student-registration', [StudentController::class, 'getRegistration'])->name('student-registration');
 
-    // Render search books panel
-    Route::get('/book', [BooksController::class, 'searchBook'])->name('search-book');
-
 });
 
+// Busca pública de livros: aberta a visitantes e ao bibliotecário logado
+Route::get('/book', [BooksController::class, 'searchBook'])->name('search-book');
+
 // Leituras do catálogo ficam públicas: a busca pública de livros (/book) usa o show
-Route::resource('books', BooksController::class)->only(['index', 'show', 'edit']);
+Route::resource('books', BooksController::class)->only(['index', 'show']);
 
 // Authenticated group
 Route::middleware('auth')->group(function () {
@@ -62,8 +62,9 @@ Route::middleware('auth')->group(function () {
     // Render All Books panel
     Route::get('/all-books', [BooksController::class, 'renderAllBooks'])->name('all-books');
 
-    // Cadastro de livros (POST /books), só para o bibliotecário logado
-    Route::resource('books', BooksController::class)->only(['store']);
+    // Cadastro de livros (POST /books) e detalhes do exemplar (GET /books/{id}/edit,
+    // que mostra quem está com ele), só para o bibliotecário logado
+    Route::resource('books', BooksController::class)->only(['store', 'edit']);
 
     // Students
     Route::get('/registered-students', [StudentController::class, 'renderStudents'])->name('registered-students');

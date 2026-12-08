@@ -20,7 +20,6 @@ class RouteAccessTest extends TestCase
             'login' => ['/sign-in'],
             'criação de conta' => ['/create'],
             'cadastro de estudante' => ['/student-registration'],
-            'busca de livros' => ['/book'],
         ];
     }
 
@@ -73,5 +72,29 @@ class RouteAccessTest extends TestCase
     public function test_books_resource_is_public(): void
     {
         $this->ajax()->get('/books')->assertOk();
+    }
+
+    public function test_public_book_search_is_shown_to_visitors(): void
+    {
+        $this->get('/book')->assertOk();
+    }
+
+    public function test_public_book_search_is_shown_to_signed_in_users(): void
+    {
+        // A14: até aqui o grupo guest mandava o bibliotecário para o painel.
+        $this->actingAsLibrarian();
+
+        $this->get('/book')->assertOk();
+    }
+
+    public function test_copy_details_require_sign_in(): void
+    {
+        // A2: até aqui era pública e mostrava nome e matrícula de quem está com o exemplar.
+        $this->ajax()->get('/books/1/edit')->assertUnauthorized();
+    }
+
+    public function test_copy_details_redirect_visitors_to_sign_in(): void
+    {
+        $this->get('/books/1/edit')->assertRedirect('/sign-in');
     }
 }

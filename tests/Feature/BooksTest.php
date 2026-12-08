@@ -226,6 +226,8 @@ class BooksTest extends TestCase
         $book = Books::factory()->create(['category_id' => $category->id]);
         $issue = Issue::factory()->create(['book_id' => $book->book_id]);
 
+        $this->actingAsLibrarian();
+
         $this->ajax()->get("/books/{$issue->issue_id}/edit")
             ->assertOk()
             ->assertJsonPath('issue_id', $issue->issue_id)
@@ -246,6 +248,8 @@ class BooksTest extends TestCase
         ]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
 
+        $this->actingAsLibrarian();
+
         $this->ajax()->get("/books/{$log->book_issue_id}/edit")
             ->assertOk()
             ->assertJsonPath('available_status', false)
@@ -258,6 +262,8 @@ class BooksTest extends TestCase
     public function test_edit_with_unknown_copy_returns_404_with_message(): void
     {
         // Até o T1 era 500 (exceção genérica); a mensagem continua igual.
+        $this->actingAsLibrarian();
+
         $this->ajax()->get('/books/999/edit')
             ->assertNotFound()
             ->assertExactJson(['message' => 'Invalid Book ID']);
