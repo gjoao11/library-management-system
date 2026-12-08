@@ -24,7 +24,7 @@ Cada correção entra com um teste que falha no código atual e passa depois del
 
 | Id | Defeito | Onde | Correção |
 |---|---|---|---|
-| A1 | Qualquer visitante cria uma conta de bibliotecário em `/create` e entra no painel | `routes/web.php`, grupo `guest` | Tirar a criação de conta do acesso público. A forma é uma decisão do grupo (seção 9) |
+| A1 | Qualquer visitante cria uma conta de bibliotecário em `/create` e entra no painel | `routes/web.php`, grupo `guest` | Criar o papel de administrador: coluna `is_admin` em `users`, middleware `admin` no `/create`, seeder que marca o usuário inicial e o comando `app:make-admin {username}` para promover contas existentes. O link "Criar conta" só aparece para o admin (decisão na seção 7) |
 | A2 | `GET /books/{id}/edit` é pública e mostra o nome e a matrícula de quem está com o exemplar | `routes/web.php`, `Route::resource('books', ...)->only([... 'edit'])` | Mover `edit` para o grupo `auth`. A busca pública só usa `show` |
 | A3 | Depois de criar a conta, a tela diz que um e-mail de ativação foi enviado, mas nenhum e-mail é enviado e a conta não precisa ser ativada | `AccountController::postCreate` | Trocar a mensagem por uma que diga o que acontece |
 | A4 | O erro de login diz "Wrong Email", mas o login é por usuário | `InvalidCredentialsException` | Trocar para "Wrong username or password" |
@@ -48,10 +48,10 @@ A8 e A9 só acontecem com dados inconsistentes, e o banco hoje deixa esses dados
 | A10 | O filtro de ano das listas de estudantes só tem 2011 a 2015. Alunos de anos atuais só aparecem em "All Years" | `panel/partials/student_filters.blade.php` | Montar as opções com os anos que existem na tabela `students` |
 | A11 | O filtro de curso não tem a opção "Todos" | Mesmo arquivo | Adicionar a opção, como nos outros filtros |
 | A12 | O termo de busca vai para a URL sem codificação. Buscar "C#" ou um texto com `/` ou `?` quebra a busca | `script.mainpage.js`, `script.searchbook.js` | Usar `encodeURIComponent` no termo e nos IDs |
-| A13 | No cadastro de livro, a quantidade vazia vira `NaN`, passa pela checagem e o livro é gravado com 0 exemplares sem aviso | `script.addbook.js` | Checar com `isNaN` e, no servidor, decidir se `book.number` deve ser obrigatório |
+| A13 | No cadastro de livro, a quantidade vazia vira `NaN`, passa pela checagem e o livro é gravado com 0 exemplares sem aviso | `script.addbook.js` | Checar com `isNaN` e, no servidor, exigir `book.number` inteiro maior que 0 (decisão na seção 7) |
 | A14 | O bibliotecário logado não abre a busca pública `/book`: o grupo `guest` o manda para o painel | `routes/web.php` | Tirar `/book` do grupo `guest` |
 
-A10 a A14 somem no front novo, salvo A14, que é de rota. Se a fase C começar logo, só A14 entra na fase A.
+A10 a A13 somem no front novo, e A14 é de rota. O grupo decidiu corrigir A10 a A13 agora, no front atual.
 
 ### A.4 Testes
 
@@ -135,11 +135,16 @@ Remover jQuery, Underscore, Bootstrap 2, Font Awesome 3, `theme.css`, `script.co
 
 O [`testes.md`](testes.md) tem cerca de 15 linhas com "Conferência manual no navegador: pendente", dos PRs #4, #5, #7, #9, #11, #13 e #14. Os prints da preparação da fase C servem como registro. As telas que forem substituídas antes da conferência podem ser marcadas como "substituída na fase C".
 
-## 7. Decisões em aberto
+## 7. Decisões
+
+| Decisão | Escolha | Afeta |
+|---|---|---|
+| Como criar contas de bibliotecário | Só um administrador cria contas, pelo `/create`. O primeiro admin vem do seeder ou do comando `app:make-admin` | A1 e tela 2 da fase C |
+| Quantidade de exemplares no cadastro de livro | Obrigatória, inteira e maior que 0 | A13 e tela 5 |
+| Corrigir A10 a A13 no front atual ou esperar a fase C | Corrigir agora | Fase A |
+
+Fica em aberto:
 
 | Decisão | Opções | Afeta |
 |---|---|---|
-| Como criar contas de bibliotecário | Só um bibliotecário logado cria (a tela `/create` vai para o grupo `auth`); comando `artisan`; só pelo seeder | A1 e tela 2 da fase C |
-| Quantidade de exemplares no cadastro de livro | Obrigatória e maior que 0, ou opcional como hoje | A13 e tela 5 |
-| Corrigir A10 a A13 no front atual ou esperar a fase C | Depende de quando a fase C começa | Fase A |
 | Pacote de ícones | Lucide ou Font Awesome atual | Fase B |
