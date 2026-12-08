@@ -77,7 +77,7 @@ Blade monta o HTML no servidor, Alpine.js cuida da interação, e Tailwind com D
 
 ### Preparação
 
-1. Registrar prints das telas atuais. Isso também fecha as conferências manuais pendentes (seção 8).
+1. Registrar prints das telas atuais. Isso também fecha as conferências manuais pendentes (seção 6).
 2. Criar os componentes Blade comuns: campo, botão, alerta, tabela, menu e paginação.
 3. Criar testes de navegador ou testes de feature que conferem o HTML dos fluxos principais.
 
