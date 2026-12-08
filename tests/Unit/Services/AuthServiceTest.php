@@ -56,7 +56,7 @@ class AuthServiceTest extends TestCase
             (new AuthService)->attempt('inexistente', 'segredo');
             $this->fail('InvalidCredentialsException não foi lançada.');
         } catch (InvalidCredentialsException $e) {
-            $this->assertSame('Wrong Email or Wrong Password.', $e->getMessage());
+            $this->assertSame('Wrong username or password.', $e->getMessage());
             $this->assertSame(401, $e->getStatusCode());
         }
     }

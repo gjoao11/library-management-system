@@ -43,7 +43,7 @@ class AccountController extends BaseController
         ]);
 
         return redirect()->route('account-sign-in')
-            ->with('global', 'Your account has been created. We have sent you an email to activate your account');
+            ->with('global', 'Your account has been created. You can sign in now.');
     }
 
     public function getSignIn()
