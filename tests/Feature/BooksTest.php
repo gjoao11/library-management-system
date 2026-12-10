@@ -139,6 +139,18 @@ class BooksTest extends TestCase
             ->assertDontSee('Iracema');
     }
 
+    public function test_all_books_page_without_categories_shows_the_empty_message(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+
+        $this->get('/all-books')
+            ->assertOk()
+            ->assertSee('name="category_id"', false)
+            ->assertDontSee('<option', false)
+            ->assertSee('No Books in this category');
+    }
+
     public function test_all_books_page_is_paginated_keeping_the_category(): void
     {
         $this->withoutVite();
