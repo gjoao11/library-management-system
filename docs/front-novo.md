@@ -21,6 +21,8 @@ Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade m
 | `<x-pagination :paginator="$books" />` | Paginação com `join` do DaisyUI para o `paginate()` ou `simplePaginate()`. Some quando há uma página só. Use `->withQueryString()` para manter os filtros. |
 | `<x-panel-menu />` | Menu do painel, com os itens do menu antigo e um ícone por item. "Create librarian account" só aparece para quem tem `is_admin`. O item da página atual fica marcado; a chave `active` de cada item aceita outros padrões de rota (ex.: `books.*`). |
 
+O `@php` do começo do `x-field` e do `x-select` (chave do `old()`, id e `aria-*` do erro) é repetido; pode virar um só no PR de limpeza.
+
 Ícones: o único padrão é `<x-icon name="lucide-book-open" class="size-4" />`, porque ele lê o SVG pelo nome, enquanto as tags `<x-lucide-*>` dependem de uma lista que o pacote monta lendo a pasta de ícones e que vem incompleta no Docker Desktop do Windows. Não use ícones de marca (como `github`): o Lucide os removeu, e o ícone sumiria numa atualização do pacote.
 
 ## Como uma tela migra

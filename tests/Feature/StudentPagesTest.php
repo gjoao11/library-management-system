@@ -123,10 +123,10 @@ class StudentPagesTest extends TestCase
                 'name="first"', 'placeholder="First Name"',
                 'name="last"', 'placeholder="Last Name"',
                 'type="number"', 'name="rollnumber"', 'placeholder="Roll number"',
-                'name="branch"', '<option value="'.$branch->id.'" >SI</option>',
+                'name="branch"', '<option value="'.$branch->id.'"', '>SI</option>',
                 'type="number"', 'name="year"', 'placeholder="Year"',
                 'type="email"', 'name="email"', 'placeholder="Email ID"',
-                'name="category"', '<option value="'.$category->cat_id.'" >Graduacao</option>',
+                'name="category"', '<option value="'.$category->cat_id.'"', '>Graduacao</option>',
             ], false)
             ->assertSee('>Register for Library</button>', false)
             ->assertSee('href="'.route('account-sign-in').'"', false)

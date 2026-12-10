@@ -90,7 +90,7 @@ class FrontComponentsTest extends TestCase
         $this->blade('<x-select name="branch" label="Branch" :options="[1 => \'SI\', 2 => \'ADS\']" />')
             ->assertSee('<label class="fieldset-legend" for="branch">Branch</label>', false)
             ->assertSee('<select id="branch" name="branch" class="select w-full">', false)
-            ->assertSeeInOrder(['<option value="1" >SI</option>', '<option value="2" >ADS</option>'], false)
+            ->assertSeeInOrder(['<option value="1"', '>SI</option>', '<option value="2"', '>ADS</option>'], false)
             ->assertDontSee('selected', false)
             ->assertDontSee('aria-invalid', false);
     }
@@ -102,7 +102,17 @@ class FrontComponentsTest extends TestCase
 
         $this->blade('<x-select name="branch" label="Branch" :options="[1 => \'SI\', 2 => \'ADS\']" value="1" />')
             ->assertSee('<option value="2" selected>ADS</option>', false)
-            ->assertSee('<option value="1" >SI</option>', false);
+            ->assertSeeInOrder(['<option value="1"', '>SI</option>'], false)
+            ->assertDontSee('<option value="1" selected>', false);
+    }
+
+    public function test_select_marks_the_given_value_without_old_input(): void
+    {
+        $this->withViewErrors([]);
+
+        $this->blade('<x-select name="branch" label="Branch" :options="[1 => \'SI\', 2 => \'ADS\']" value="2" />')
+            ->assertSee('<option value="2" selected>ADS</option>', false)
+            ->assertDontSee('<option value="1" selected>', false);
     }
 
     public function test_select_shows_the_validation_error(): void
