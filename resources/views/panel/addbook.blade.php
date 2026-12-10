@@ -4,6 +4,11 @@
             @csrf
             <h1 class="card-title">Add Books</h1>
 
+            {{-- Só aparece se o POST chegar sem nenhum campo do livro (requisição forjada). --}}
+            @error('book')
+                <x-alert type="error">{{ $message }}</x-alert>
+            @enderror
+
             <x-field name="book[title]" label="Title Of Book" placeholder="Enter the title of the book here..." />
             <x-field name="book[author]" label="Author Name" placeholder="Enter the name of author for the book here..." />
 

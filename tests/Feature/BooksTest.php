@@ -236,6 +236,13 @@ class BooksTest extends TestCase
             ->assertRedirect('/add-books')
             ->assertSessionHasErrors('book');
 
+        $this->withoutVite();
+        $this->followingRedirects()
+            ->post('/books', [])
+            ->assertOk()
+            ->assertSee('class="alert alert-error"', false)
+            ->assertSee('The book data field is required.');
+
         $this->assertDatabaseCount('books', 0);
     }
 
