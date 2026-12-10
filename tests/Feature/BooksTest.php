@@ -19,59 +19,146 @@ class BooksTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_index_lists_books_with_copy_counts(): void
+    public function test_all_books_page_lists_books_with_copy_counts(): void
     {
-        $book = Books::factory()->create();
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $category = Categories::factory()->create(['category' => 'Romance']);
+        $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
         Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
         Issue::factory()->unavailable()->create(['book_id' => $book->book_id]);
 
-        $this->ajax()->get('/books')
+        $this->get('/all-books')
             ->assertOk()
-            ->assertExactJson([[
-                'book_id' => $book->book_id,
-                'title' => $book->title,
-                'author' => $book->author,
-                'description' => $book->description,
-                'category_id' => $book->category_id,
-                'total_books' => 3,
-                'available' => 2,
-            ]]);
+            ->assertSee('<title>Automated Library Management System</title>', false)
+            ->assertSeeInOrder(['href="'.route('all-books').'"', 'class="menu-active"', 'All Books in Library'], false)
+            ->assertSee('Books available to Students')
+            ->assertSeeInOrder(['ID', 'Book Title', 'Author', 'Description', 'Category', 'Available', 'Total'])
+            ->assertSeeInOrder([
+                '<td>'.$book->book_id.'</td>', '<td>Iracema</td>', '<td>Alencar</td>', '<td>Lenda do Ceará</td>', '<td>Romance</td>',
+                '<span class="badge badge-success">2</span>', '<span class="badge badge-neutral">3</span>',
+            ], false)
+            ->assertDontSee('script.addbook.js', false)
+            ->assertDontSee('allbooks_show', false)
+            ->assertDontSee('static/scripts/jquery', false);
     }
 
-    public function test_index_runs_a_single_query_whatever_the_number_of_books(): void
+    public function test_all_books_page_runs_the_same_queries_whatever_the_number_of_books(): void
     {
-        // Antes do T1 eram 1 + 2 consultas por livro (dois count por livro).
-        foreach (Books::factory()->count(5)->create() as $book) {
+        // Antes do T1 eram 1 + 2 consultas por livro; os contadores vêm na consulta dos livros.
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $category = Categories::factory()->create();
+        $queries = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get('/all-books')->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        $book = Books::factory()->create(['category_id' => $category->id]);
+        Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
+        $withOneBook = $queries();
+
+        foreach (Books::factory()->count(4)->create(['category_id' => $category->id]) as $book) {
             Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
         }
 
-        DB::enableQueryLog();
-        $this->ajax()->get('/books')->assertOk()->assertJsonCount(5);
-
-        $this->assertCount(1, DB::getQueryLog());
+        $this->assertSame($withOneBook, $queries());
     }
 
-    public function test_index_filters_by_category(): void
+    public function test_all_books_page_filters_by_category(): void
     {
-        $category = Categories::factory()->create();
-        $inCategory = Books::factory()->create(['category_id' => $category->id]);
-        Books::factory()->create();
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        Categories::factory()->create(['category' => 'Computacao']);
+        $romance = Categories::factory()->create(['category' => 'Romance']);
+        $inCategory = Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
+        Books::factory()->create(['title' => 'Algoritmos']);
 
-        $this->ajax()->get('/books?category_id='.$category->id)
+        $this->get('/all-books?category_id='.$romance->id)
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.book_id', $inCategory->book_id);
+            ->assertSee('<option value="'.$romance->id.'" selected>', false)
+            ->assertSee('<td>'.$inCategory->book_id.'</td>', false)
+            ->assertSee('Iracema')
+            ->assertDontSee('Algoritmos');
     }
 
-    public function test_index_ignores_empty_category_filter(): void
+    public function test_all_books_page_starts_with_the_first_category(): void
     {
-        // No 4.2, Input::has() era falso para string vazia. O equivalente
-        // hoje é filled(), não has(): com has() a lista viria vazia.
-        Books::factory()->count(2)->create();
+        // Como o select da tela antiga, que não tinha opção vazia e carregava a primeira categoria.
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $computacao = Categories::factory()->create(['category' => 'Computacao']);
+        $romance = Categories::factory()->create(['category' => 'Romance']);
+        Books::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
+        Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
 
-        $this->ajax()->get('/books?category_id=')
+        foreach (['/all-books', '/all-books?category_id='] as $uri) {
+            $this->get($uri)
+                ->assertOk()
+                ->assertSee('action="'.route('all-books').'" method="GET" x-data', false)
+                ->assertSeeInOrder([
+                    'Category', 'name="category_id"', 'x-on:change="$el.form.submit()"',
+                    '<option value="'.$computacao->id.'" selected>Computacao</option>', '<option value="'.$romance->id.'" >Romance</option>',
+                ], false)
+                ->assertSee('Algoritmos')
+                ->assertDontSee('Iracema');
+        }
+    }
+
+    public function test_all_books_page_with_malformed_or_unknown_category_uses_the_first(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $computacao = Categories::factory()->create(['category' => 'Computacao']);
+        $romance = Categories::factory()->create(['category' => 'Romance']);
+        Books::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
+        Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
+
+        foreach (['category_id[]='.$romance->id, 'category_id=999', 'category_id=abc', 'category_id='.$romance->id.'abc'] as $query) {
+            $this->get('/all-books?'.$query)
+                ->assertOk()
+                ->assertSee('<option value="'.$computacao->id.'" selected>', false)
+                ->assertSee('Algoritmos')
+                ->assertDontSee('Iracema');
+        }
+    }
+
+    public function test_all_books_page_without_books_in_the_category_shows_the_empty_message(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $empty = Categories::factory()->create(['category' => 'Poesia']);
+        Books::factory()->create(['title' => 'Iracema']);
+
+        $this->get('/all-books?category_id='.$empty->id)
             ->assertOk()
-            ->assertJsonCount(2);
+            ->assertSee('No Books in this category')
+            ->assertDontSee('Iracema');
+    }
+
+    public function test_all_books_page_is_paginated_keeping_the_category(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        Categories::factory()->create(['category' => 'Computacao']);
+        $romance = Categories::factory()->create(['category' => 'Romance']);
+        $books = Books::factory()->count(21)->create(['category_id' => $romance->id]);
+        $last = $books->last();
+
+        $this->get('/all-books?category_id='.$romance->id)
+            ->assertOk()
+            ->assertSee('<td>'.$books[19]->book_id.'</td>', false)
+            ->assertDontSee('<td>'.$last->book_id.'</td>', false)
+            ->assertSee('/all-books?category_id='.$romance->id.'&amp;page=2', false);
+
+        $this->get('/all-books?category_id='.$romance->id.'&page=2')
+            ->assertOk()
+            ->assertSee('<option value="'.$romance->id.'" selected>', false)
+            ->assertSee('<td>'.$last->book_id.'</td>', false)
+            ->assertDontSee('<td>'.$books[0]->book_id.'</td>', false);
     }
 
     public function test_show_searches_title_or_author_and_reports_availability(): void

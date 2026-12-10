@@ -14,8 +14,8 @@ class FrontendLibrariesTest extends TestCase
     {
         return [
             'layout do painel' => ['/', true],
-            // As telas de visitante já usam o layout novo; a lista de livros segue no antigo do painel.
-            'lista de livros' => ['/all-books', true],
+            // As telas de visitante já usam o layout novo; a de estudantes aprovados segue no antigo do painel.
+            'estudantes aprovados' => ['/registered-students', true],
         ];
     }
 
