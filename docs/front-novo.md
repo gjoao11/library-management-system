@@ -5,21 +5,21 @@ Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade m
 ## Layouts
 
 - `<x-layouts.app>`: página em branco com o build do Vite (fase B). Serve para login, criação de conta e telas públicas.
-- `<x-layouts.panel title="...">`: painel do bibliotecário. Usa o `x-layouts.app` e acrescenta a barra com "ALMS", o menu lateral, a mensagem de sessão `global` e o rodapé. Em tela estreita, o menu vira gaveta (drawer) aberta pelo botão da barra.
+- `<x-layouts.panel title="...">`: painel do bibliotecário. Usa o `x-layouts.app` e acrescenta a barra com "ALMS", o menu lateral, a mensagem de sessão `global` e o rodapé com o link "Fork on Github". Em tela estreita, o menu vira gaveta (drawer) aberta pelo botão da barra.
 
 ## Componentes
 
 | Componente | Uso |
 |---|---|
-| `<x-field name="username" label="Username" required />` | Label, input com `old()` e erro do `@error`. Aceita `type`, `value`, `id` e atributos do input. `book[title]` vira `book.title` no `old()` e no erro. Senha nunca volta preenchida. |
+| `<x-field name="username" label="Username" required />` | Para inputs de texto (`text`, `password`, `number`, `email` etc.): label, input com `old()` e erro do `@error`. Com erro, o input ganha `aria-invalid` e o id da mensagem no `aria-describedby`. Aceita `type`, `value`, `id` e atributos do input. `book[title]` vira `book.title` no `old()` e no erro. Senha nunca volta preenchida. |
 | `<x-button>Save</x-button>` | Botão `submit` primário. `variant`: `primary`, `neutral`, `error`, `ghost` ou outro valor para o botão simples. Com `href`, vira link. |
-| `<x-alert type="success">Texto</x-alert>` | Alerta com ícone. `type`: `success`, `error`, `warning` ou `info`. |
+| `<x-alert type="success">Texto</x-alert>` | Alerta com ícone. `type`: `success`, `error`, `warning` ou `info`. O slot aceita blocos, como uma `<ul>`. |
 | `<x-session-alert />` | Mostra a mensagem da sessão, se houver. Padrão: chave `global`, tipo `success`. Ex.: `<x-session-alert key="error" type="error" />`. |
 | `<x-table :headers="['Title', 'Author']" empty="No such books found in library">...</x-table>` | Tabela com cabeçalho. As linhas `<tr>` vão no slot. Sem linhas, mostra a mensagem `empty`. |
 | `<x-pagination :paginator="$books" />` | Paginação com `join` do DaisyUI para o `paginate()` ou `simplePaginate()`. Some quando há uma página só. Use `->withQueryString()` para manter os filtros. |
-| `<x-panel-menu />` | Menu do painel, com os itens do menu antigo e um ícone por item. "Create librarian account" só aparece para quem tem `is_admin`. O item da página atual fica marcado. |
+| `<x-panel-menu />` | Menu do painel, com os itens do menu antigo e um ícone por item. "Create librarian account" só aparece para quem tem `is_admin`. O item da página atual fica marcado; a chave `active` de cada item aceita outros padrões de rota (ex.: `books.*`). |
 
-Ícones: `<x-icon name="lucide-book-open" class="size-4" />`. O `<x-icon>` lê o SVG pelo nome. As tags `<x-lucide-*>` dependem da lista de componentes que o pacote monta lendo a pasta de ícones, e essa lista vem incompleta no Docker Desktop do Windows.
+Ícones: o único padrão é `<x-icon name="lucide-book-open" class="size-4" />`, porque ele lê o SVG pelo nome, enquanto as tags `<x-lucide-*>` dependem de uma lista que o pacote monta lendo a pasta de ícones e que vem incompleta no Docker Desktop do Windows. Não use ícones de marca (como `github`): o Lucide os removeu, e o ícone sumiria numa atualização do pacote.
 
 ## Como uma tela migra
 

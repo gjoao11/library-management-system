@@ -11,5 +11,5 @@
 
 <div role="alert" {{ $attributes->class(['alert', $class]) }}>
     <x-icon :name="$icon" class="size-5 shrink-0" aria-hidden="true" />
-    <span>{{ $slot }}</span>
+    <div>{{ $slot }}</div>
 </div>

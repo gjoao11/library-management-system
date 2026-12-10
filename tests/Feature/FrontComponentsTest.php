@@ -21,14 +21,16 @@ class FrontComponentsTest extends TestCase
         $this->flashOldInput(['username' => 'maria']);
 
         $this->blade('<x-field name="username" label="Username" required />')
-            ->assertSee('class="fieldset"', false)
             ->assertSee('<label class="fieldset-legend" for="username">Username</label>', false)
             ->assertSee('type="text"', false)
             ->assertSee('name="username"', false)
             ->assertSee('value="maria"', false)
             ->assertSee('class="input w-full"', false)
-            ->assertSee('required', false)
-            ->assertDontSee('input-error', false);
+            ->assertSee('required="required"', false)
+            ->assertSee('<div class="fieldset">', false)
+            ->assertDontSee('input-error', false)
+            ->assertDontSee('aria-invalid', false)
+            ->assertDontSee('aria-describedby', false);
     }
 
     public function test_field_uses_the_given_value_without_old_input(): void
@@ -48,6 +50,14 @@ class FrontComponentsTest extends TestCase
             ->assertSee('aria-invalid="true"', false)
             ->assertSee('aria-describedby="username-error"', false)
             ->assertSee('<p id="username-error" class="text-error">The username field is required.</p>', false);
+    }
+
+    public function test_field_joins_its_error_with_a_given_aria_describedby(): void
+    {
+        $this->withViewErrors(['username' => 'The username field is required.']);
+
+        $this->blade('<x-field name="username" label="Username" aria-describedby="username-hint" />')
+            ->assertSee('aria-describedby="username-error username-hint"', false);
     }
 
     public function test_field_with_array_name_uses_dot_notation_for_old_and_errors(): void
@@ -99,7 +109,7 @@ class FrontComponentsTest extends TestCase
                 ->assertSee('role="alert"', false)
                 ->assertSee('class="alert alert-'.$type.'"', false)
                 ->assertSee('<svg', false)
-                ->assertSee('<span>Message</span>', false);
+                ->assertSee('<div>Message</div>', false);
         }
     }
 

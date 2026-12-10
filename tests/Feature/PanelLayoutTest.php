@@ -42,7 +42,6 @@ class PanelLayoutTest extends TestCase
                 'href="'.route('add-books').'"', 'Add Books',
                 'href="'.route('issue-return').'"', 'Issue / Return Books',
                 'href="'.route('currently-issued').'"', 'View all books currently issued',
-                'Fork on Github',
                 'Logout',
             ], false);
     }
@@ -51,7 +50,7 @@ class PanelLayoutTest extends TestCase
     {
         $html = (string) $this->blade('<x-panel-menu />');
 
-        $this->assertSame(9, substr_count($html, '<svg'));
+        $this->assertSame(8, substr_count($html, '<svg'));
     }
 
     public function test_logout_is_a_post_form_with_csrf(): void
@@ -73,6 +72,24 @@ class PanelLayoutTest extends TestCase
         $this->assertSame(1, substr_count($html, 'aria-current="page"'));
         $this->blade('<x-panel-menu />')
             ->assertSeeInOrder(['href="'.route('all-books').'"', 'class="menu-active"', 'aria-current="page"', 'All Books in Library'], false);
+    }
+
+    public function test_menu_item_is_marked_by_its_extra_route_patterns(): void
+    {
+        $route = Route::getRoutes()->getByName('books.index');
+        request()->setRouteResolver(fn () => $route);
+
+        $this->blade('<x-panel-menu />')
+            ->assertSeeInOrder(['href="'.route('all-books').'"', 'class="menu-active"', 'All Books in Library'], false);
+    }
+
+    public function test_menu_without_a_signed_in_user_has_no_admin_item(): void
+    {
+        $this->app['auth']->forgetGuards();
+
+        $this->blade('<x-panel-menu />')
+            ->assertSee('All Books in Library')
+            ->assertDontSee('Create librarian account');
     }
 
     public function test_create_account_item_is_hidden_from_a_regular_librarian(): void
@@ -106,6 +123,7 @@ class PanelLayoutTest extends TestCase
             ->assertSee('<label for="panel-drawer" class="btn btn-ghost btn-square lg:hidden" aria-label="Open menu">', false)
             ->assertSee('<label for="panel-drawer" class="drawer-overlay" aria-label="Close menu"></label>', false)
             ->assertSee('class="menu w-full"', false)
+            ->assertSee('Fork on Github')
             ->assertSee('conteúdo da tela')
             ->assertDontSee('jquery', false);
     }
