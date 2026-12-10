@@ -55,7 +55,7 @@ class StudentPagesTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder([
                 '<td>'.$student->student_id.'</td>',
-                '<div class="flex gap-2" x-data="{ sending: false }">',
+                '<div class="flex gap-2" x-data="{ sending: false }" x-on:pageshow.window="if ($event.persisted) sending = false">',
                 $action.' x-on:submit="sending ? $event.preventDefault() : sending = true"', 'name="_token"', 'name="_method" value="PUT"', 'name="flag" value="1"',
                 'class="btn btn-success" x-bind:disabled="sending">Approve</button>',
                 $action.' x-on:submit="sending ? $event.preventDefault() : sending = true"', 'name="_token"', 'name="_method" value="PUT"', 'name="flag" value="0"',

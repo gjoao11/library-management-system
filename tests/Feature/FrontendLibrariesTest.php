@@ -28,7 +28,7 @@ class FrontendLibrariesTest extends TestCase
         ];
     }
 
-    // Desde o C11 nenhuma tela carrega o front antigo de public/static, que sai no PR de limpeza.
+    // Guarda: o front antigo de public/static saiu na limpeza da fase C.
     #[DataProvider('pages')]
     public function test_page_no_longer_loads_the_old_front_libraries(string $uri, ?string $user): void
     {
@@ -44,9 +44,15 @@ class FrontendLibrariesTest extends TestCase
             ->assertDontSee('/static/', false);
     }
 
-    public function test_library_files_exist(): void
+    public function test_old_front_files_are_gone(): void
     {
-        $this->assertFileExists(public_path('static/scripts/jquery-3.8.0.min.js'));
-        $this->assertFileExists(public_path('static/scripts/underscore-1.13.8.min.js'));
+        $this->assertDirectoryDoesNotExist(public_path('static'));
+        $this->assertFalse(view()->exists('layout.index'));
+        $this->assertFalse(view()->exists('common.scripts'));
+    }
+
+    public function test_phase_b_example_page_is_gone(): void
+    {
+        $this->get('/ui-exemplo')->assertNotFound();
     }
 }

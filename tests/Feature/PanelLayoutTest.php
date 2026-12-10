@@ -141,4 +141,18 @@ class PanelLayoutTest extends TestCase
         $this->blade('<x-layouts.panel>conteúdo</x-layouts.panel>')
             ->assertSee('<title>'.config('app.name').'</title>', false);
     }
+
+    public function test_panel_and_guest_layouts_share_the_footer(): void
+    {
+        $footer = [
+            '&copy; '.date('Y').' - Automated Library Management System. All rights reserved.',
+            '<a href="https://github.com/prabhakar267/library-management-system" target="_blank" rel="noopener" class="link">Fork on Github</a>',
+            '</footer>',
+        ];
+
+        $this->blade('<x-layouts.panel>conteúdo</x-layouts.panel>')
+            ->assertSeeInOrder(['conteúdo', '<footer class="p-4 text-sm text-base-content/70">', ...$footer], false);
+        $this->blade('<x-layouts.guest>conteúdo</x-layouts.guest>')
+            ->assertSeeInOrder(['conteúdo', '<footer class="p-4 text-sm text-base-content/70 mx-auto w-full max-w-4xl">', ...$footer], false);
+    }
 }

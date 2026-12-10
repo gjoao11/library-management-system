@@ -37,8 +37,8 @@
                 <td>{{ $branch }}</td>
                 <td>{{ $categories[$student->category] ?? '' }}</td>
                 <td>
-                    {{-- O primeiro envio trava os dois botões, para um duplo clique não mandar outro POST. --}}
-                    <div class="flex gap-2" x-data="{ sending: false }">
+                    {{-- O primeiro envio trava os dois botões; ao voltar pelo histórico (bfcache), o pageshow os reabilita. --}}
+                    <div class="flex gap-2" x-data="{ sending: false }" x-on:pageshow.window="if ($event.persisted) sending = false">
                         <form action="{{ route('student.update', $student->student_id) }}" method="POST" x-on:submit="sending ? $event.preventDefault() : sending = true">
                             @csrf
                             @method('PUT')

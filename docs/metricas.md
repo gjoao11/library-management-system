@@ -1,5 +1,7 @@
 # Métricas do código (M3)
 
+> Medição datada. O front medido aqui (`public/static/custom/js/`, os templates Underscore e as views antigas, como `panel/index`) saiu na fase C do [`plano-evolucao.md`](plano-evolucao.md), no PR de limpeza (#50). Os números continuam valendo para os dois commits medidos.
+
 Este documento mede o código em dois momentos: o "Antes", no commit `6e62b3e` (o sistema já em Laravel 13, antes da refatoração por módulos), e o "Depois", no commit `44bf310` (o `master` com a Fase 2 inteira). As medições valem para comparar o efeito das refatorações em complexidade, duplicação, tamanho de método e acoplamento.
 
 Todas as ferramentas fazem análise estática: leem os arquivos sem executar o sistema. Por isso o resultado não depende do banco nem dos dados, só do código do commit medido.

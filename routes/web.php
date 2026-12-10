@@ -21,9 +21,6 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Página de exemplo do layout novo (fase B). Sai na fase C.
-Route::view('/ui-exemplo', 'ui-exemplo')->name('ui-exemplo');
-
 // Unauthenticated group
 Route::middleware('guest')->group(function () {
 
