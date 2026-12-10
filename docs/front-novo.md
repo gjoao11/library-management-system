@@ -35,7 +35,7 @@ Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade m
 
 | PR | Tela | O que mudou |
 |---|---|---|
-| C1 | Login (`/sign-in`) | `account/signin` passou a usar o `x-layouts.guest`, o `x-field`, o `x-button` e o `<x-session-alert type="error" />`. Mesmos campos, textos, "Remember me" e links da seção do estudante. A credencial inválida aparece como alerta de erro (antes, verde). O usuário digitado volta depois de um erro de validação, e o erro do usuário aparece embaixo do campo; antes o campo lia chaves que não existiam (`login`, `user_login`). Nenhum arquivo saiu: `account/index`, `account/message` e `account/navigation_*` ainda servem a criação de conta, a busca pública e o cadastro de estudante. |
+| #39 | Login (`/sign-in`) | `account/signin` passou a usar o `x-layouts.guest`, o `x-field`, o `x-button` e o `<x-session-alert type="error" />`. Mesmos campos, textos, "Remember me" e links da seção do estudante. A credencial inválida aparece como alerta de erro (antes, verde). O usuário digitado volta depois de um erro de validação, e o erro do usuário aparece embaixo do campo; antes o campo lia chaves que não existiam (`login`, `user_login`). Nenhum arquivo saiu: `account/index`, `account/message` e `account/navigation_*` ainda servem a criação de conta, a busca pública e o cadastro de estudante. |
 
 ## O que sai junto
 
