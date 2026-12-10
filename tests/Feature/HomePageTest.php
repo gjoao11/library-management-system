@@ -89,10 +89,11 @@ class HomePageTest extends TestCase
 
     public function test_only_the_first_module_opens_when_several_are_asked(): void
     {
+        // Vale a ordem fixa book, issue, student, não a ordem dos parâmetros na URL.
         $this->actingAsLibrarian();
         Books::factory()->create(['title' => 'Iracema']);
 
-        $this->get('/?book=Iracema&student=abc')
+        $this->get('/?student=abc&book=Iracema')
             ->assertOk()
             ->assertSee('x-data="{ open: \'book\' }"', false)
             ->assertSee('<td>Iracema</td>', false)

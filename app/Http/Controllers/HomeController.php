@@ -15,7 +15,7 @@ class HomeController extends BaseController
 
     public function home(Request $request, CopyDetailsService $copies, StudentService $students)
     {
-        // O módulo aberto é o do parâmetro presente (o primeiro, se vierem vários); sem nenhum, nenhum abre.
+        // O módulo aberto é o do parâmetro presente (o primeiro na ordem book, issue, student, se vierem vários); sem nenhum, nenhum abre.
         $open = Arr::first(self::MODULES, fn (string $module) => $request->query->has($module));
         $value = $open === null ? null : $request->query($open);
         $term = is_string($value) ? $value : '';
