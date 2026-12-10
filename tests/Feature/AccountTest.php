@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -97,7 +98,88 @@ class AccountTest extends TestCase
 
     public function test_sign_in_page_no_longer_links_to_sign_up(): void
     {
+        $this->withoutVite();
+
         $this->get('/sign-in')->assertOk()->assertDontSee('/create', false);
+    }
+
+    // C1: o login saiu do layout antigo (Bootstrap e jQuery) para o x-layouts.guest.
+    public function test_sign_in_page_uses_the_new_layout_with_the_same_fields_and_texts(): void
+    {
+        $this->withoutVite();
+
+        $this->get('/sign-in')
+            ->assertOk()
+            ->assertSee('<title>Sign In</title>', false)
+            ->assertSee('Librarian / Admin Sign In')
+            ->assertSee('action="'.route('account-sign-in-post').'" method="POST"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('name="username"', false)
+            ->assertSee('placeholder="Username"', false)
+            ->assertSee('autofocus', false)
+            ->assertSee('type="password"', false)
+            ->assertSee('name="password"', false)
+            ->assertSee('<input type="checkbox" name="remember" id="remember" class="checkbox checkbox-sm">', false)
+            ->assertSee('Remember me')
+            ->assertSee('<button type="submit" class="btn btn-primary">Login</button>', false)
+            ->assertSee('New librarian? Ask the administrator for an account.')
+            ->assertSeeInOrder([
+                'Student Section',
+                'href="'.route('student-registration').'"', 'Student Registration Form',
+                'href="'.route('search-book').'"', 'Search Book',
+            ], false)
+            ->assertDontSee('static/scripts/jquery', false)
+            ->assertDontSee('role="alert"', false);
+    }
+
+    public function test_wrong_password_shows_the_error_alert_on_the_sign_in_page(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create(['password' => Hash::make('segredo')]);
+
+        $this->followingRedirects()
+            ->post('/sign-in', ['username' => $user->username, 'password' => 'errada'])
+            ->assertOk()
+            ->assertSee('class="alert alert-error"', false)
+            ->assertSee('Wrong username or password.');
+
+        $this->assertGuest();
+    }
+
+    public function test_empty_sign_in_shows_the_errors_under_the_fields(): void
+    {
+        $this->withoutVite();
+
+        $this->followingRedirects()
+            ->post('/sign-in', [])
+            ->assertOk()
+            ->assertSee('<p id="username-error" class="text-error">The username field is required.</p>', false)
+            ->assertSee('<p id="password-error" class="text-error">The password field is required.</p>', false);
+    }
+
+    // Antes o campo lia old('login') e mostrava o erro de 'user_login', que não existem.
+    public function test_username_comes_back_after_a_validation_error(): void
+    {
+        $this->withoutVite();
+
+        $this->followingRedirects()
+            ->post('/sign-in', ['username' => 'maria'])
+            ->assertSee('value="maria"', false)
+            ->assertDontSee('username-error', false);
+    }
+
+    public function test_remember_me_keeps_the_librarian_signed_in(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('segredo')]);
+
+        $this->post('/sign-in', [
+            'username' => $user->username,
+            'password' => 'segredo',
+            'remember' => 'on',
+        ])->assertRedirect('/')
+            ->assertCookie(Auth::guard()->getRecallerName());
+
+        $this->assertNotNull($user->fresh()->remember_token);
     }
 
     public function test_create_account_requires_matching_passwords(): void

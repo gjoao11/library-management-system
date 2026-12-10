@@ -1,58 +1,36 @@
-@extends('account.index')
+<x-layouts.guest title="Sign In">
+    {{-- Aqui a mensagem global é sempre a de credencial inválida. --}}
+    <x-session-alert type="error" />
 
-@section('content')
+    <div class="grid gap-4 md:grid-cols-2">
+        <section class="card card-border bg-base-100">
+            <form class="card-body" action="{{ route('account-sign-in-post') }}" method="POST">
+                @csrf
+                <h1 class="card-title">Librarian / Admin Sign In</h1>
 
-<div class="wrapper">
-	<div class="container">
-		<div class="row">
-			<div class="module module-login span4 offset1">
-				<form class="form-vertical" action="{{ route('account-sign-in-post') }}" method="POST">
-					<div class="module-head">
-						<h3>Librarian / Admin Sign In</h3>
-					</div>
-					<div class="module-body">
-						<div class="control-group">
-							<div class="controls row-fluid">
-								<input class="span12" type="text" name="username" placeholder="Username" value="{{ old('login') }}" autofocus>
-								@if($errors->has('user_login'))
-									{{ $errors->first('login')}}
-								@endif									
-							</div>
-						</div>
-						<div class="control-group">
-							<div class="controls row-fluid">
-								<input class="span12" type="password" name="password" placeholder="Password">
-								@if($errors->has('password'))
-									{{ $errors->first('password')}}
-								@endif									
-							</div>
-						</div>
-					</div>
-					<div class="module-foot">
-						<div class="control-group">
-							<div class="controls clearfix">
-								<button type="submit" class="btn btn-primary pull-right">Login</button>
-								@csrf
-								<label class="checkbox">
-									<input type="checkbox" name="remember" id="remember"> Remember me
-								</label>
-							</div>
-						</div>
-						New librarian? Ask the administrator for an account.
-					</div>
-				</form>
-			</div>
-			<div class="module module-login span4 offset2">
-				<div class="module-head">
-					<h3>Student Section</h3>
-				</div>
-				<div class="module-body">
-                    <p><a href="{{ route('student-registration') }}"><strong>Student Registration Form</strong></a></p>
-                    <p><a href="{{ route('search-book') }}"><strong>Search Book</strong></a></p>
-				</div>
-			</div>
-        </div>
-	</div>
-</div>
+                <x-field name="username" label="Username" placeholder="Username" autofocus />
+                <x-field name="password" label="Password" type="password" placeholder="Password" />
 
-@stop
+                <label class="label mt-2">
+                    <input type="checkbox" name="remember" id="remember" class="checkbox checkbox-sm">
+                    Remember me
+                </label>
+
+                <div class="card-actions mt-2 items-center justify-between">
+                    <p class="text-sm">New librarian? Ask the administrator for an account.</p>
+                    <x-button>Login</x-button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card card-border bg-base-100">
+            <div class="card-body">
+                <h2 class="card-title">Student Section</h2>
+                <ul class="space-y-2">
+                    <li><a href="{{ route('student-registration') }}" class="link font-semibold">Student Registration Form</a></li>
+                    <li><a href="{{ route('search-book') }}" class="link font-semibold">Search Book</a></li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</x-layouts.guest>
