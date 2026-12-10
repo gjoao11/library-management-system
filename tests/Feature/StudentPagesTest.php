@@ -9,79 +9,301 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Telas de estudantes: o HTML das telas novas e o que a aprovação antiga precisa para o JavaScript. */
+/** Telas de estudantes no layout novo: aprovação, aprovados e cadastro público. */
 class StudentPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public static function listPages(): array
+    // C8: a aprovação saiu do layout antigo do painel para o x-layouts.panel.
+    public function test_approval_page_uses_the_new_layout_with_the_same_texts(): void
     {
-        return [
-            'aprovação' => ['/students-for-approval', 'script.student-approval.js', 'approvalstudents_show', 'approval-table'],
-        ];
-    }
-
-    #[DataProvider('listPages')]
-    public function test_list_page_has_filters_scripts_and_row_template(string $uri, string $pageScript, string $templateId, string $tableId): void
-    {
+        $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create(['branch' => 'SI']);
         $category = StudentCategories::factory()->create(['category' => 'Docente']);
 
-        $this->get($uri)
+        $this->get('/students-for-approval')
             ->assertOk()
-            ->assertSee('<select class="span3" id="branch_select">', false)
-            ->assertSee('<option value="'.$branch->id.'">SI</option>', false)
-            ->assertSee('<option value="'.$category->cat_id.'">Docente</option>', false)
-            ->assertSee('<option value="0">All Branches</option>', false)
-            ->assertSee('<option value="0">All Years</option>', false)
-            ->assertSee('<tbody id="'.$tableId.'">', false)
-            // a listagem comum precisa vir antes do script da página, e o template depois dos dois
+            ->assertSee('<title>Automated Library Management System</title>', false)
+            ->assertSeeInOrder(['href="'.route('students-for-approval').'"', 'class="menu-active"', 'Students for approval'], false)
+            ->assertSee('Students waiting for their approval to access Library')
+            ->assertSee('action="'.route('students-for-approval').'" method="GET" x-data', false)
             ->assertSeeInOrder([
-                'static/custom/js/script.common.js',
-                'var branches_list',
-                'static/custom/js/script.student-list.js',
-                'static/custom/js/'.$pageScript,
-                '<script type="text/template" id="'.$templateId.'">',
-            ], false);
-    }
-
-    #[DataProvider('listPages')]
-    public function test_year_filter_lists_the_years_of_the_registered_students(string $uri, string $pageScript, string $templateId, string $tableId): void
-    {
-        // A10: antes o filtro tinha só 2011 a 2015, fixos na view.
-        $this->actingAsLibrarian();
-        Student::factory()->create(['year' => 2024]);
-        Student::factory()->pending()->create(['year' => 2026]);
-        Student::factory()->rejected()->create(['year' => 2024]);
-
-        $this->get($uri)
-            ->assertOk()
-            ->assertSeeInOrder([
-                '<option value="0">All Years</option>',
-                '<option value="2026">2026</option>',
-                '<option value="2024">2024</option>',
-                '</select>',
+                'Branch', 'name="branch"', 'x-on:change="$el.form.submit()"', '<option value="0" selected>All Branches</option>', '<option value="'.$branch->id.'" >SI</option>', '</select>',
+                'Category', 'name="category"', 'x-on:change="$el.form.submit()"', '<option value="0" selected>All Categories</option>', '<option value="'.$category->cat_id.'" >Docente</option>', '</select>',
+                'Year', 'name="year"', 'x-on:change="$el.form.submit()"', '<option value="0" selected>All Years</option>', '</select>',
             ], false)
-            ->assertDontSee('<option>2015</option>', false);
+            ->assertSeeInOrder(['<noscript>', '>Filter</button>', '</noscript>'], false)
+            ->assertSeeInOrder(['<th>ID</th>', '<th>First Name</th>', '<th>Last Name</th>', '<th>Roll Number</th>', '<th>Branch</th>', '<th>Category</th>', '<th>Approve</th>'], false)
+            ->assertSee('No Students for approval for these filters')
+            ->assertDontSee('<th>Email ID</th>', false)
+            ->assertDontSee('role="alert"', false)
+            ->assertDontSee('script.student-approval.js', false)
+            ->assertDontSee('script.student-list.js', false)
+            ->assertDontSee('approvalstudents_show', false)
+            ->assertDontSee('static/scripts/jquery', false);
     }
 
-    public function test_approval_row_template_has_the_common_columns_and_the_buttons(): void
+    public function test_approval_page_has_an_approve_and_a_reject_form_for_each_student(): void
     {
+        $this->withoutVite();
         $this->actingAsLibrarian();
+        $student = Student::factory()->pending()->create();
+        $action = 'action="'.route('student.update', $student->student_id).'" method="POST"';
 
         $this->get('/students-for-approval')
             ->assertOk()
             ->assertSeeInOrder([
-                '<tr data-student-id="<%- obj.student_id %>">',
-                '<td><%- obj.first_name %></td>',
-                '<td><%- obj.last_name %></td>',
-                '<td><%- obj.roll_num %>/<%- student_branch %>/<%- student_year %></td>',
-                '<td><%- student_category %></td>',
-                'data-status="1">Approve</a>',
-                'data-status="0">Reject</a>',
-                '</tr>',
+                '<td>'.$student->student_id.'</td>',
+                $action, 'name="_token"', 'name="_method" value="PUT"', 'name="flag" value="1"', 'class="btn btn-success">Approve</button>',
+                $action, 'name="_token"', 'name="_method" value="PUT"', 'name="flag" value="0"', 'class="btn btn-error">Reject</button>',
             ], false);
+    }
+
+    public function test_approval_year_filter_lists_the_years_of_the_registered_students(): void
+    {
+        // A10 na tela nova: os anos vêm dos estudantes cadastrados, pendentes ou não.
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $branch = Branch::factory()->create();
+        Student::factory()->create(['branch' => $branch->id, 'year' => 2024]);
+        Student::factory()->pending()->create(['branch' => $branch->id, 'year' => 2026]);
+        Student::factory()->rejected()->create(['branch' => $branch->id, 'year' => 2022]);
+
+        $this->get('/students-for-approval')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'name="year"',
+                '<option value="0" selected>All Years</option>',
+                '<option value="2026" >2026</option>',
+                '<option value="2024" >2024</option>',
+                '<option value="2022" >2022</option>',
+                '</select>',
+            ], false)
+            ->assertDontSee('<option value="2015"', false);
+    }
+
+    public function test_approval_page_filters_by_category_and_year(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $branch = Branch::factory()->create();
+        $category = StudentCategories::factory()->create();
+        $wanted = Student::factory()->pending()->create(['branch' => $branch->id, 'category' => $category->cat_id, 'year' => 2023, 'first_name' => 'Procurada']);
+        Student::factory()->pending()->create(['branch' => $branch->id, 'category' => $category->cat_id, 'year' => 2024, 'first_name' => 'Outroano']);
+        Student::factory()->pending()->create(['branch' => $branch->id, 'year' => 2023, 'first_name' => 'Outracategoria']);
+
+        $this->get('/students-for-approval?category='.$category->cat_id)
+            ->assertOk()
+            ->assertSee('<option value="'.$category->cat_id.'" selected>', false)
+            ->assertSee('Procurada')
+            ->assertSee('Outroano')
+            ->assertDontSee('Outracategoria');
+
+        $this->get('/students-for-approval?year=2023')
+            ->assertOk()
+            ->assertSee('<option value="2023" selected>2023</option>', false)
+            ->assertSee('Procurada')
+            ->assertSee('Outracategoria')
+            ->assertDontSee('Outroano');
+
+        $this->get('/students-for-approval?branch=0&category='.$category->cat_id.'&year=2023')
+            ->assertOk()
+            ->assertSee('<option value="0" selected>All Branches</option>', false)
+            ->assertSee('<td>'.$wanted->student_id.'</td>', false)
+            ->assertDontSee('Outroano')
+            ->assertDontSee('Outracategoria');
+    }
+
+    public function test_approval_page_with_all_filters_at_zero_lists_everyone(): void
+    {
+        // "All" (valor 0) não filtra, como na tela antiga, que nem mandava o filtro.
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $students = Student::factory()->pending()->count(3)->sequence(['year' => 2022], ['year' => 2023], ['year' => 2024])->create(['branch' => Branch::factory()->create()->id]);
+
+        $response = $this->get('/students-for-approval?branch=0&category=0&year=0')
+            ->assertOk()
+            ->assertSee('<option value="0" selected>All Branches</option>', false)
+            ->assertSee('<option value="0" selected>All Categories</option>', false)
+            ->assertSee('<option value="0" selected>All Years</option>', false);
+        foreach ($students as $student) {
+            $response->assertSee('<td>'.$student->student_id.'</td>', false);
+        }
+    }
+
+    public function test_approval_page_with_malformed_or_unknown_filters_lists_everyone(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $student = Student::factory()->pending()->create(['year' => 2024]);
+        $other = Student::factory()->pending()->create(['branch' => $student->branch, 'year' => 2023]);
+
+        foreach ([
+            'branch[]='.$student->branch, 'category[]='.$student->category, 'year[]=2024', 'page[]=2',
+            'branch=999', 'category=abc', 'year=1999', 'branch='.$student->branch.'abc', 'year=2024abc',
+            'branch=0'.$student->branch, 'branch='.$student->branch.'.0', 'category=0'.$student->category,
+        ] as $query) {
+            $this->get('/students-for-approval?'.$query)
+                ->assertOk()
+                ->assertSee('<td>'.$student->student_id.'</td>', false)
+                ->assertSee('<td>'.$other->student_id.'</td>', false)
+                ->assertSee('<option value="0" selected>All Branches</option>', false)
+                ->assertSee('<option value="0" selected>All Categories</option>', false)
+                ->assertSee('<option value="0" selected>All Years</option>', false)
+                ->assertDontSee('<option value="'.$student->branch.'" selected>', false)
+                ->assertDontSee('<option value="'.$student->category.'" selected>', false)
+                ->assertDontSee('<option value="'.$other->category.'" selected>', false)
+                ->assertDontSee('<option value="2024" selected>', false);
+        }
+    }
+
+    public function test_approval_page_shows_the_empty_message_when_no_student_matches(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $branch = Branch::factory()->create();
+        Student::factory()->pending()->create(['branch' => 0, 'first_name' => 'Outrocurso']);
+        Student::factory()->create(['branch' => $branch->id, 'first_name' => 'Aprovado']);
+
+        $this->get('/students-for-approval?branch='.$branch->id)
+            ->assertOk()
+            ->assertSee('No Students for approval for these filters')
+            ->assertDontSee('Outrocurso')
+            ->assertDontSee('Aprovado');
+    }
+
+    public function test_approval_page_without_reference_lists_shows_only_the_all_options(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+
+        $this->get('/students-for-approval')
+            ->assertOk()
+            ->assertSeeInOrder(['<option value="0" selected>All Branches</option>', '</select>'], false)
+            ->assertSeeInOrder(['<option value="0" selected>All Categories</option>', '</select>'], false)
+            ->assertSeeInOrder(['<option value="0" selected>All Years</option>', '</select>'], false)
+            ->assertSee('No Students for approval for these filters');
+    }
+
+    public function test_approval_page_keeps_the_row_when_branch_and_category_no_longer_exist(): void
+    {
+        // Como o template antigo, que deixava os nomes em branco.
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $student = Student::factory()->pending()->create(['roll_num' => '77', 'year' => 2025]);
+        Branch::whereKey($student->branch)->delete();
+        StudentCategories::whereKey($student->category)->delete();
+
+        $this->get('/students-for-approval')
+            ->assertOk()
+            ->assertSeeInOrder(['<td>'.$student->student_id.'</td>', '<td>77//25</td>', '<td></td>', '<td></td>', '>Approve</button>'], false);
+    }
+
+    public function test_approval_page_is_paginated_keeping_the_filters(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $branch = Branch::factory()->create();
+        $students = Student::factory()->pending()->count(21)->create(['branch' => $branch->id, 'year' => 2024]);
+        $last = $students->last();
+
+        $this->get('/students-for-approval?branch='.$branch->id.'&category=0&year=2024')
+            ->assertOk()
+            ->assertSee('<td>'.$students[19]->student_id.'</td>', false)
+            ->assertDontSee('<td>'.$last->student_id.'</td>', false)
+            ->assertSee('/students-for-approval?branch='.$branch->id.'&amp;category=0&amp;year=2024&amp;page=2', false);
+
+        $this->get('/students-for-approval?branch='.$branch->id.'&category=0&year=2024&page=2')
+            ->assertOk()
+            ->assertSee('<option value="'.$branch->id.'" selected>', false)
+            ->assertSee('<option value="2024" selected>2024</option>', false)
+            ->assertSee('<td>'.$last->student_id.'</td>', false)
+            ->assertDontSee('<td>'.$students[0]->student_id.'</td>', false);
+    }
+
+    public static function decisions(): array
+    {
+        return [
+            'aprovar' => ['1', ['approved' => 1, 'rejected' => 0]],
+            'rejeitar' => ['0', ['approved' => 0, 'rejected' => 1]],
+        ];
+    }
+
+    #[DataProvider('decisions')]
+    public function test_deciding_from_the_page_returns_to_the_same_filters_with_the_success_message(string $flag, array $status): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $branch = Branch::factory()->create();
+        $student = Student::factory()->pending()->create(['branch' => $branch->id, 'year' => 2024, 'first_name' => 'Decidido']);
+        $other = Student::factory()->pending()->create(['branch' => $branch->id, 'year' => 2024]);
+
+        $this->from('/students-for-approval?year=2024')
+            ->followingRedirects()
+            ->put(route('student.update', $student->student_id), ['flag' => $flag])
+            ->assertOk()
+            ->assertSee('class="alert alert-success"', false)
+            ->assertSee('Student&#039;s approval/rejection status successfully changed.', false)
+            ->assertSee('<option value="2024" selected>2024</option>', false)
+            ->assertSee('<td>'.$other->student_id.'</td>', false)
+            ->assertDontSee('Decidido')
+            ->assertDontSee('alert-error', false);
+
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id] + $status);
+    }
+
+    public function test_deciding_a_student_already_decided_shows_the_error_on_the_page(): void
+    {
+        // A5 na tela nova: o erro aparece na lista, não numa página de erro.
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $student = Student::factory()->create();
+
+        $this->from('/students-for-approval')
+            ->followingRedirects()
+            ->put(route('student.update', $student->student_id), ['flag' => '0'])
+            ->assertOk()
+            ->assertSee('class="alert alert-error"', false)
+            ->assertSee('Student is not waiting for approval')
+            ->assertSee('Students waiting for their approval to access Library')
+            ->assertDontSee('alert-success', false);
+
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 1, 'rejected' => 0]);
+    }
+
+    public function test_deciding_an_unknown_or_non_numeric_student_shows_the_error_on_the_page(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+
+        foreach (['/student/999', '/student/abc'] as $uri) {
+            $this->from('/students-for-approval')
+                ->followingRedirects()
+                ->put($uri, ['flag' => '1'])
+                ->assertOk()
+                ->assertSee('class="alert alert-error"', false)
+                ->assertSee('Invalid Student ID')
+                ->assertSee('Students waiting for their approval to access Library');
+        }
+    }
+
+    public function test_deciding_with_an_invalid_flag_shows_the_error_on_the_page(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $student = Student::factory()->pending()->create();
+
+        $this->from('/students-for-approval')
+            ->followingRedirects()
+            ->put(route('student.update', $student->student_id), ['flag' => '2'])
+            ->assertOk()
+            ->assertSee('class="alert alert-error"', false)
+            ->assertSee('The selected flag is invalid.')
+            ->assertSee('<td>'.$student->student_id.'</td>', false)
+            ->assertDontSee('alert-success', false);
+
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
     }
 
     // C7: a lista de aprovados saiu do layout antigo do painel para o x-layouts.panel.

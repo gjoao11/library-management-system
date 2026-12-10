@@ -20,18 +20,29 @@ class StudentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_index_lists_only_students_waiting_for_approval(): void
+    public function test_approval_page_lists_only_students_waiting_for_approval(): void
     {
+        // C8: a lista sai pronta do servidor em /students-for-approval, não mais do GET /student.
+        $this->withoutVite();
         $this->actingAsLibrarian();
-        $pending = Student::factory()->pending()->create();
-        Student::factory()->create();
-        Student::factory()->rejected()->create();
+        $branch = Branch::factory()->create(['branch' => 'SI']);
+        $category = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $pending = Student::factory()->pending()->create([
+            'first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '12', 'branch' => $branch->id,
+            'category' => $category->cat_id, 'year' => 2024, 'email_id' => 'ana@example.com',
+        ]);
+        Student::factory()->create(['branch' => $branch->id, 'first_name' => 'Aprovado']);
+        Student::factory()->rejected()->create(['branch' => $branch->id, 'first_name' => 'Rejeitado']);
 
-        $this->ajax()->get('/student')
+        $this->get('/students-for-approval')
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.student_id', $pending->student_id)
-            ->assertJsonMissingPath('0.email_id');
+            ->assertSeeInOrder([
+                '<td>'.$pending->student_id.'</td>', '<td>Ana</td>', '<td>Souza</td>', '<td>12/SI/24</td>',
+                '<td>SI</td>', '<td>Graduacao</td>', '>Approve</button>', '>Reject</button>',
+            ], false)
+            ->assertDontSee('ana@example.com')
+            ->assertDontSee('Aprovado')
+            ->assertDontSee('Rejeitado');
     }
 
     public function test_registered_students_page_lists_only_approved_students(): void
@@ -85,18 +96,31 @@ class StudentTest extends TestCase
             ->assertExactJson(['message' => 'Invalid Student ID']);
     }
 
-    public function test_pending_listing_filters_by_branch(): void
+    public function test_approval_page_filters_by_branch(): void
     {
+        $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create();
-        $inBranch = Student::factory()->pending()->create(['branch' => $branch->id]);
-        Student::factory()->pending()->create();
-        Student::factory()->create(['branch' => $branch->id]);
+        $inBranch = Student::factory()->pending()->create(['branch' => $branch->id, 'first_name' => 'Nocurso']);
+        $this->studentWithoutBranch(['approved' => 0, 'first_name' => 'Outrocurso']);
+        Student::factory()->create(['branch' => $branch->id, 'first_name' => 'Aprovado']);
 
-        $this->ajax()->get('/student?branch='.$branch->id)
+        $this->get('/students-for-approval?branch='.$branch->id)
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.student_id', $inBranch->student_id);
+            ->assertSee('<option value="'.$branch->id.'" selected>', false)
+            ->assertSee('<td>'.$inBranch->student_id.'</td>', false)
+            ->assertSee('Nocurso')
+            ->assertDontSee('Outrocurso')
+            ->assertDontSee('Aprovado');
+    }
+
+    public function test_pending_students_json_list_is_gone(): void
+    {
+        // C8: sem a rota student.index, não sobra rota em /student, só em /student/{id}.
+        $this->actingAsLibrarian();
+        Student::factory()->pending()->create();
+
+        $this->ajax()->get('/student')->assertNotFound();
     }
 
     public function test_show_pending_student(): void
@@ -240,12 +264,16 @@ class StudentTest extends TestCase
 
     public function test_update_with_flag_1_approves(): void
     {
+        // C8: o formulário volta para a lista de onde veio, com os filtros e a página.
         $this->actingAsLibrarian();
         $student = Student::factory()->pending()->create();
+        $list = '/students-for-approval?branch='.$student->branch.'&page=2';
 
-        $this->ajax()->put("/student/{$student->student_id}", ['flag' => '1'])
-            ->assertOk()
-            ->assertSeeText("Student's approval/rejection status successfully changed.");
+        $this->from($list)
+            ->put("/student/{$student->student_id}", ['flag' => '1'])
+            ->assertRedirect($list)
+            ->assertSessionHas('global', "Student's approval/rejection status successfully changed.")
+            ->assertSessionMissing('error');
 
         $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 1, 'rejected' => 0]);
     }
@@ -253,9 +281,12 @@ class StudentTest extends TestCase
     public function test_update_with_flag_0_rejects(): void
     {
         $this->actingAsLibrarian();
-        $student = Student::factory()->pending()->create();
+        $student = $this->studentWithoutBranch(['approved' => 0]);
 
-        $this->ajax()->put("/student/{$student->student_id}", ['flag' => '0'])->assertOk();
+        $this->from('/students-for-approval')
+            ->put("/student/{$student->student_id}", ['flag' => '0'])
+            ->assertRedirect('/students-for-approval')
+            ->assertSessionHas('global', "Student's approval/rejection status successfully changed.");
 
         $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 1]);
     }
@@ -275,11 +306,13 @@ class StudentTest extends TestCase
     {
         // A5: antes, um rejeitado podia ser aprovado e ficava com approved=1 e rejected=1.
         $this->actingAsLibrarian();
-        $student = Student::factory()->create($status);
+        $student = $this->studentWithoutBranch($status);
 
-        $this->ajax()->put("/student/{$student->student_id}", ['flag' => $flag])
-            ->assertUnprocessable()
-            ->assertExactJson(['message' => 'Student is not waiting for approval']);
+        $this->from('/students-for-approval')
+            ->put("/student/{$student->student_id}", ['flag' => $flag])
+            ->assertRedirect('/students-for-approval')
+            ->assertSessionHas('error', 'Student is not waiting for approval')
+            ->assertSessionMissing('global');
 
         $this->assertDatabaseHas('students', ['student_id' => $student->student_id] + $status);
     }
@@ -290,46 +323,78 @@ class StudentTest extends TestCase
             'sem flag' => [[]],
             'texto' => [['flag' => 'abc']],
             'número fora de 0 e 1' => [['flag' => '2']],
+            'lista' => [['flag' => ['1']]],
         ];
     }
 
     #[DataProvider('invalidFlags')]
-    public function test_update_with_invalid_flag_returns_422_and_changes_nothing(array $data): void
+    public function test_update_with_invalid_flag_returns_with_the_error_and_changes_nothing(array $data): void
     {
         // Mudança de propósito (M1): antes, "abc" aprovava e a falta do flag rejeitava.
         $this->actingAsLibrarian();
-        $student = Student::factory()->pending()->create();
+        $student = $this->studentWithoutBranch(['approved' => 0]);
 
-        $this->ajax()->put("/student/{$student->student_id}", $data)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('flag');
+        $this->from('/students-for-approval')
+            ->put("/student/{$student->student_id}", $data)
+            ->assertRedirect('/students-for-approval')
+            ->assertSessionHasErrors('flag')
+            ->assertSessionMissing('global');
 
         $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
     }
 
-    public function test_update_unknown_student_returns_404_even_without_flag(): void
+    public function test_update_unknown_student_returns_with_the_error_even_without_flag(): void
     {
-        // Procura o aluno antes de validar o flag, como antes: aluno inexistente é 404.
+        // Procura o aluno antes de validar o flag, como antes: aluno inexistente é o erro que aparece.
         $this->actingAsLibrarian();
 
-        $this->ajax()->put('/student/999')->assertNotFound();
+        $this->from('/students-for-approval')
+            ->put('/student/999')
+            ->assertRedirect('/students-for-approval')
+            ->assertSessionHas('error', 'Invalid Student ID')
+            ->assertSessionHasNoErrors();
     }
 
-    public function test_update_unknown_student_returns_only_the_domain_message(): void
+    public static function nonNumericIds(): array
     {
-        // Mudança de propósito: o 404 do findOrFail mostrava o nome do model
-        // ("No query results for model [App\Models\Student] 999"), mesmo sem debug.
-        $this->actingAsLibrarian();
+        return [
+            'número com texto' => ['{id}abc'],
+            'decimal' => ['{id}.0'],
+            'notação científica' => ['{id}e0'],
+            'negativo' => ['-{id}'],
+            'texto' => ['abc'],
+        ];
+    }
 
-        $this->ajax()->put('/student/999', ['flag' => '1'])
-            ->assertNotFound()
-            ->assertExactJson(['message' => 'Invalid Student ID']);
+    #[DataProvider('nonNumericIds')]
+    public function test_update_with_non_numeric_id_returns_with_the_error_and_changes_nothing(string $id): void
+    {
+        // O MySQL leria "1abc" como 1; o id tem de ser só dígitos.
+        $this->actingAsLibrarian();
+        $student = $this->studentWithoutBranch(['approved' => 0]);
+
+        $this->from('/students-for-approval')
+            ->put('/student/'.str_replace('{id}', (string) $student->student_id, $id), ['flag' => '1'])
+            ->assertRedirect('/students-for-approval')
+            ->assertSessionHas('error', 'Invalid Student ID');
+
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
+    }
+
+    public function test_update_redirects_visitors_to_sign_in(): void
+    {
+        $student = $this->studentWithoutBranch(['approved' => 0]);
+
+        $this->put("/student/{$student->student_id}", ['flag' => '1'])->assertRedirect('/sign-in');
+
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
     }
 
     public static function removedResourceRoutes(): array
     {
         return [
-            'store (POST /student)' => ['post', '/student', 405],
+            'index (GET /student)' => ['get', '/student', 404],
+            'store (POST /student)' => ['post', '/student', 404],
             'edit (GET /student/{id}/edit)' => ['get', '/student/{id}/edit', 404],
             'destroy (DELETE /student/{id})' => ['delete', '/student/{id}', 405],
         ];
@@ -338,10 +403,9 @@ class StudentTest extends TestCase
     #[DataProvider('removedResourceRoutes')]
     public function test_resource_routes_without_implementation_no_longer_exist(string $method, string $uri, int $status): void
     {
-        // Mudança de propósito: antes respondiam 200 com o corpo vazio, porque os métodos eram vazios.
-        // O aluno existe, para mostrar que a rota sumiu, e não que o registro falta.
+        // Antes respondiam 200 vazio; POST /student era 405 até o C8 tirar o index, a última rota em /student.
         $this->actingAsLibrarian();
-        $student = Student::factory()->create();
+        $student = $this->studentWithoutBranch();
 
         $this->ajax()->{$method}(str_replace('{id}', (string) $student->student_id, $uri))->assertStatus($status);
     }
@@ -407,5 +471,11 @@ class StudentTest extends TestCase
             ->post('/student-registration', ['first' => 'Ana Maria'])
             ->assertRedirect('/student-registration')
             ->assertSessionHasErrors('first');
+    }
+
+    // O curso de students é tinyint, e o auto incremento do MySQL não volta entre os testes.
+    private function studentWithoutBranch(array $attributes = []): Student
+    {
+        return Student::factory()->create(['branch' => 0] + $attributes);
     }
 }

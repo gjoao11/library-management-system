@@ -138,6 +138,13 @@ class FrontComponentsTest extends TestCase
             ->assertSee('<button type="button" class="btn btn-error btn-sm">Reject</button>', false);
     }
 
+    public function test_button_has_a_success_variant(): void
+    {
+        // C8: o "Approve" da aprovação de estudantes continua verde.
+        $this->blade('<x-button variant="success">Approve</x-button>')
+            ->assertSee('<button type="submit" class="btn btn-success">Approve</button>', false);
+    }
+
     public function test_button_with_href_is_a_link(): void
     {
         $this->blade('<x-button variant="ghost" href="/all-books">Back</x-button>')
