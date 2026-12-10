@@ -37,11 +37,79 @@ class AccountTest extends TestCase
         $this->assertTrue(Hash::check('segredo', $user->password));
     }
 
-    public function test_admin_sees_the_create_account_form(): void
+    // C2: a criação de conta saiu do layout antigo das contas para o x-layouts.panel.
+    public function test_admin_sees_the_create_account_form_in_the_panel_layout(): void
     {
+        $this->withoutVite();
         $this->actingAs(User::factory()->admin()->create());
 
-        $this->get('/create')->assertOk()->assertSee('New librarian account');
+        $this->get('/create')
+            ->assertOk()
+            ->assertSee('<title>Automated Library Management System</title>', false)
+            ->assertSee('class="drawer lg:drawer-open"', false)
+            ->assertSeeInOrder(['href="'.route('account-create').'"', 'class="menu-active"', 'aria-current="page"', 'Create librarian account'], false)
+            ->assertSee('New librarian account')
+            ->assertSee('action="'.route('account-create-post').'" method="POST"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSeeInOrder([
+                'name="username"', 'placeholder="Username"',
+                'type="password"', 'name="password"', 'placeholder="Password"',
+                'type="password"', 'name="password_again"', 'placeholder="Confirm Password"',
+            ], false)
+            ->assertSee('>Create Account</button>', false)
+            ->assertSee('href="'.route('home').'"', false)
+            ->assertSee('Back to the panel')
+            ->assertDontSee('static/scripts/jquery', false)
+            ->assertDontSee('role="alert"', false);
+    }
+
+    public function test_created_account_shows_the_success_alert_on_the_form(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->followingRedirects()
+            ->post('/create', [
+                'username' => 'novo_bibliotecario',
+                'password' => 'segredo',
+                'password_again' => 'segredo',
+            ])
+            ->assertOk()
+            ->assertSee('class="alert alert-success"', false)
+            ->assertSee('The account novo_bibliotecario has been created. The new librarian can sign in now.')
+            ->assertDontSee('value="novo_bibliotecario"', false);
+    }
+
+    public function test_empty_create_account_shows_the_errors_under_the_fields(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->followingRedirects()
+            ->post('/create', [])
+            ->assertOk()
+            ->assertSee('<p id="username-error" class="text-error">The username field is required.</p>', false)
+            ->assertSee('<p id="password-error" class="text-error">The password field is required.</p>', false)
+            ->assertSee('<p id="password_again-error" class="text-error">The password again field is required.</p>', false)
+            ->assertDontSee('role="alert"', false);
+    }
+
+    public function test_username_comes_back_after_a_create_account_error(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->followingRedirects()
+            ->post('/create', [
+                'username' => 'maria',
+                'password' => 'segredo',
+                'password_again' => 'outra',
+            ])
+            ->assertOk()
+            ->assertSee('value="maria"', false)
+            ->assertDontSee('value="segredo"', false)
+            ->assertSee('The password again field must match password.')
+            ->assertDontSee('username-error', false);
     }
 
     public function test_create_account_form_is_not_public(): void
