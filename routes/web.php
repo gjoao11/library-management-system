@@ -67,8 +67,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/students-for-approval', [StudentController::class, 'renderApprovalStudents'])->name('students-for-approval');
 
     // Main students Controlller resource (só as rotas que as telas usam;
-    // store, edit e destroy nunca tiveram implementação)
-    Route::resource('student', StudentController::class)->only(['index', 'create', 'show', 'update']);
+    // store, edit e destroy nunca tiveram implementação, e a lista de aprovados saiu no C7)
+    Route::resource('student', StudentController::class)->only(['index', 'show', 'update']);
 
     // Issue Logs
     Route::get('/issue-return', [LogController::class, 'renderIssueReturn'])->name('issue-return');

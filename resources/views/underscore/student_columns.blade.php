@@ -1,6 +1,6 @@
 <%
 /**
- * Colunas comuns das listagens de estudantes (aprovação e aprovados).
+ * Colunas da listagem de aprovação.
  * Troca os IDs de curso e categoria pelos nomes, usando as listas que a
  * página expõe em branches_list e categories_list.
  *

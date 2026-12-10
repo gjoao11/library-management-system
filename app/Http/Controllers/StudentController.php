@@ -6,6 +6,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
 use App\Http\Requests\StudentRegistrationRequest;
 use App\Models\Student;
+use App\Services\ReferenceLists;
 use App\Services\StudentService;
 use Illuminate\Http\Request;
 
@@ -15,15 +16,6 @@ class StudentController extends BaseController
     {
         return Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year')
             ->pending()
-            ->filterFromRequest(['branch', 'year', 'category'])
-            ->orderBy('student_id')
-            ->get();
-    }
-
-    public function create()
-    {
-        return Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
-            ->approved()
             ->filterFromRequest(['branch', 'year', 'category'])
             ->orderBy('student_id')
             ->get();
@@ -69,9 +61,34 @@ class StudentController extends BaseController
         return "Student's approval/rejection status successfully changed.";
     }
 
-    public function renderStudents()
+    public function renderStudents(Request $request, ReferenceLists $lists)
     {
-        return view('panel.students');
+        $branches = $lists->branches();
+        $categories = $lists->studentCategories();
+        $years = $lists->studentYears();
+
+        // Filtro ausente, "All" (0), inexistente ou que não é texto vale "All", sem filtrar.
+        $requested = fn (string $param) => is_string($request->query($param)) ? $request->query($param) : null;
+        $branch = $branches->firstWhere('id', $requested('branch'))?->id;
+        $category = $categories->firstWhere('cat_id', $requested('category'))?->cat_id;
+        $year = $years->first(fn ($value) => (string) $value === $requested('year'));
+
+        $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
+            ->approved()
+            ->when($branch !== null, fn ($query) => $query->where('branch', $branch))
+            ->when($year !== null, fn ($query) => $query->where('year', $year))
+            ->when($category !== null, fn ($query) => $query->where('category', $category))
+            ->orderBy('student_id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('panel.students', [
+            'students' => $students,
+            'branch_list' => $branches,
+            'student_categories_list' => $categories,
+            'student_years' => $years,
+            'filters' => ['branch' => $branch ?? 0, 'category' => $category ?? 0, 'year' => $year ?? 0],
+        ]);
     }
 
     public function renderApprovalStudents()
