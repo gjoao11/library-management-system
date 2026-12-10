@@ -2,38 +2,58 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
 use App\Models\Books;
 use App\Models\Logs;
 use App\Services\IssueBookService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Validator as ValidationValidator;
 
 class LogController extends BaseController
 {
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $validator = $this->validator($request, [
             'data.bookID' => ['required', 'integer'],
             'data.studentID' => ['required', 'integer'],
         ]);
-
-        (new IssueBookService)->issue(
-            (int) $validated['data']['bookID'],
-            (int) $validated['data']['studentID']
-        );
-
-        return 'Successfully Issued';
-    }
-
-    public function returnCopy($id)
-    {
-        if (! ctype_digit((string) $id)) {
-            throw new DomainNotFoundException('Invalid Book ID entered or book already returned');
+        if ($validator->fails()) {
+            return $this->backToForm()->withErrors($validator, 'issue')->withInput();
         }
 
-        (new IssueBookService)->returnCopy((int) $id);
+        $validated = $validator->validated();
 
-        return 'Successfully returned';
+        try {
+            (new IssueBookService)->issue(
+                (int) $validated['data']['bookID'],
+                (int) $validated['data']['studentID']
+            );
+        } catch (DomainNotFoundException|BusinessRuleException $e) {
+            return $this->backToForm()->with('issue_error', $e->getMessage())->withInput();
+        }
+
+        return $this->backToForm()->with('issue_success', 'Successfully Issued');
+    }
+
+    public function returnCopy(Request $request)
+    {
+        $validator = $this->validator($request, [
+            'data.bookID' => ['required', 'integer'],
+        ]);
+        if ($validator->fails()) {
+            return $this->backToForm()->withErrors($validator, 'return')->withInput();
+        }
+
+        try {
+            (new IssueBookService)->returnCopy((int) $validator->validated()['data']['bookID']);
+        } catch (DomainNotFoundException|BusinessRuleException $e) {
+            return $this->backToForm()->with('return_error', $e->getMessage())->withInput();
+        }
+
+        return $this->backToForm()->with('return_success', 'Successfully returned');
     }
 
     public function renderLogs()
@@ -72,5 +92,18 @@ class LogController extends BaseController
     public function renderIssueReturn()
     {
         return view('panel.issue-return');
+    }
+
+    private function validator(Request $request, array $rules): ValidationValidator
+    {
+        return Validator::make($request->all(), $rules, [], [
+            'data.bookID' => 'Book ID',
+            'data.studentID' => 'Student ID',
+        ]);
+    }
+
+    private function backToForm(): RedirectResponse
+    {
+        return redirect()->route('issue-return');
     }
 }

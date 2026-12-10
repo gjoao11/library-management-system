@@ -23,9 +23,10 @@ class BusinessMessagesWithoutDebugTest extends TestCase
         Route::middleware('web')->get('/_test/server-error', fn () => throw new \RuntimeException('segredo'));
     }
 
+    // C10: o empréstimo é um formulário; a mensagem volta na sessão, para o card do empréstimo.
     private function issue(int $issueId, int $studentId)
     {
-        return $this->ajax()->post('/issue-log', [
+        return $this->from('/issue-return')->post('/issue-log', [
             'data' => ['bookID' => $issueId, 'studentID' => $studentId],
         ]);
     }
@@ -33,11 +34,11 @@ class BusinessMessagesWithoutDebugTest extends TestCase
     public function test_unknown_copy_keeps_the_message(): void
     {
         $this->actingAsLibrarian();
-        $student = Student::factory()->create();
+        $student = Student::factory()->create(['branch' => 0]);
 
         $this->issue(999, $student->student_id)
-            ->assertNotFound()
-            ->assertExactJson(['message' => 'Invalid Book Issue ID']);
+            ->assertRedirect('/issue-return')
+            ->assertSessionHas('issue_error', 'Invalid Book Issue ID');
     }
 
     public function test_unknown_student_keeps_the_message(): void
@@ -46,20 +47,20 @@ class BusinessMessagesWithoutDebugTest extends TestCase
         $copy = Issue::factory()->create();
 
         $this->issue($copy->issue_id, 999)
-            ->assertNotFound()
-            ->assertExactJson(['message' => 'Invalid Student ID']);
+            ->assertRedirect('/issue-return')
+            ->assertSessionHas('issue_error', 'Invalid Student ID');
     }
 
     public function test_loan_beyond_limit_keeps_the_message(): void
     {
         $this->actingAsLibrarian();
         $category = StudentCategories::factory()->create(['max_allowed' => 2]);
-        $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2]);
+        $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2, 'branch' => 0]);
         $copy = Issue::factory()->create();
 
         $this->issue($copy->issue_id, $student->student_id)
-            ->assertUnprocessable()
-            ->assertExactJson(['message' => 'Student cannot issue any more books']);
+            ->assertRedirect('/issue-return')
+            ->assertSessionHas('issue_error', 'Student cannot issue any more books');
     }
 
     public function test_unexpected_error_hides_the_details(): void

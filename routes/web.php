@@ -78,8 +78,8 @@ Route::middleware('auth')->group(function () {
     // Empréstimo (POST /issue-log); a lista em JSON saiu, /currently-issued monta a tabela.
     Route::resource('issue-log', LogController::class)->only(['store']);
 
-    // Devolução de exemplar via POST (substitui o GET /issue-log/{id}/edit)
-    Route::post('/issue-log/{id}/return', [LogController::class, 'returnCopy'])->name('issue-log-return');
+    // Devolução de exemplar via POST, com o id do exemplar no corpo (antes na URL, /issue-log/{id}/return).
+    Route::post('/issue-log/return', [LogController::class, 'returnCopy'])->name('issue-log-return');
 
     // Sign out (POST)
     Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
