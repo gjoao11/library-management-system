@@ -1,63 +1,42 @@
-@extends('account.index')
+<x-layouts.guest title="Automated Library Management System">
+    <section class="card card-border bg-base-100">
+        <form class="card-body" action="{{ route('search-book') }}" method="GET">
+            {{-- Título igual ao da tela antiga, que repetia o do cadastro de estudante. --}}
+            <h1 class="card-title">Student Registration Form</h1>
 
-@section('content')
+            <div class="fieldset">
+                <label class="fieldset-legend" for="search">Name or author of the book</label>
+                <textarea id="search" name="search" rows="2" class="textarea w-full">{{ $search }}</textarea>
+            </div>
 
-<div class="wrapper">
-	<div class="container">
-		<div class="row">
-			<div class="module span12">
-				<div class="module-head">
-					<h3>Student Registration Form</h3>
-				</div>
-				<div class="module-body">
-					<form class="form-horizontal row-fluid">
-						<div class="control-group">
-							<label class="control-label">Name or author<br>of the book</label>
-							<div class="controls">
-								<textarea class="span12" rows="2"></textarea>
-							</div>
-						</div>
+            <div class="card-actions mt-2">
+                <x-button>Search Book</x-button>
+            </div>
+        </form>
+    </section>
 
-						<div class="control-group">
-							<div class="controls" id="search_book_button">
-								<a class="btn btn-default">Search Book</a>
-							</div>
-						</div>
-					</form>
-				</div>
-			</div>
-		</div>
-		<div class="row" style="display: none;">
-			<div class="module span12">
-				<div class="module-body">
-		            <table class="table table-striped table-bordered table-condensed">
-		                <thead>
-		                    <tr>
-		                        <th>Book ID</th>
-		                        <th>Book Title</th>
-		                        <th>Author</th>
-		                        <th>Description</th>
-		                        <th>Category</th>
-		                        <th>Status</th>
-		                    </tr>
-		                </thead>
-		                <tbody id="book-results"></tbody>
-		            </table>
-				</div>
-			</div>
-		</div>
-	</div>
-</div>
+    @if ($books)
+        @php($categories = $categories_list->pluck('category', 'id'))
 
-@stop
+        <x-table :headers="['Book ID', 'Book Title', 'Author', 'Description', 'Category', 'Status']" empty="No such books found in library">
+            @foreach ($books as $book)
+                <tr>
+                    <td>{{ $book->book_id }}</td>
+                    <td>{{ $book->title }}</td>
+                    <td>{{ $book->author }}</td>
+                    <td>{{ $book->description }}</td>
+                    <td>{{ $categories[$book->category_id] ?? '' }}</td>
+                    <td>
+                        @if ($book->availability)
+                            <span class="badge badge-success">Available</span>
+                        @else
+                            <span class="badge badge-error">Not Available</span>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-table>
 
-@section('custom_bottom_script')
-<script type="text/javascript">
-    var categories_list = @json($categories_list);
-</script>
-<script type="text/javascript" src="{{ asset('static/custom/js/script.searchbook.js') }}"></script>
-
-<script type="text/template" id="search_book">
-    @include('underscore.search_book')
-</script>
-@stop
+        <x-pagination :paginator="$books" />
+    @endif
+</x-layouts.guest>

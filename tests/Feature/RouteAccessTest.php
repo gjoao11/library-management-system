@@ -78,12 +78,15 @@ class RouteAccessTest extends TestCase
 
     public function test_public_book_search_is_shown_to_visitors(): void
     {
+        $this->withoutVite();
+
         $this->get('/book')->assertOk();
     }
 
     public function test_public_book_search_is_shown_to_signed_in_users(): void
     {
         // A14: até aqui o grupo guest mandava o bibliotecário para o painel.
+        $this->withoutVite();
         $this->actingAsLibrarian();
 
         $this->get('/book')->assertOk();
