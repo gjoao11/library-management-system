@@ -43,9 +43,10 @@ $(document).ready(function(){
         sendJSON.author = f$('input[data-form-field~=author]').val();
         sendJSON.description = f$('textarea[data-form-field~=description]').val();
         sendJSON.category = f$('select[data-form-field~=category]').val();
-        sendJSON.number = parseInt(f$('input[data-form-field~=number]').val());
+        sendJSON.number = parseInt(f$('input[data-form-field~=number]').val(), 10);
 
-        if(sendJSON.title == "" || sendJSON.author == "" || sendJSON.description == "" || sendJSON.number == null){
+        // Campo vazio vira NaN, que passava pela checagem antiga (NaN == null é false).
+        if(sendJSON.title == "" || sendJSON.author == "" || sendJSON.description == "" || isNaN(sendJSON.number) || sendJSON.number < 1){
             module_body.prepend(templates.alert_box( {type: 'danger', message: 'Book Details Not Complete'} ));
             send_flag = false;
         }

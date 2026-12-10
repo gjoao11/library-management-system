@@ -42,8 +42,9 @@ class AccountController extends BaseController
             'password' => Hash::make($validated['password']),
         ]);
 
-        return redirect()->route('account-sign-in')
-            ->with('global', 'Your account has been created. We have sent you an email to activate your account');
+        // Quem cria é o administrador, que continua logado: volta para o formulário.
+        return redirect()->route('account-create')
+            ->with('global', "The account {$validated['username']} has been created. The new librarian can sign in now.");
     }
 
     public function getSignIn()

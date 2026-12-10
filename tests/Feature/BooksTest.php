@@ -11,6 +11,7 @@ use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 // Caracterização do /books; no T1 'avaliable'/'avaliability' viraram 'available'/'availability'.
@@ -92,6 +93,41 @@ class BooksTest extends TestCase
             ->assertJsonPath('1.availability', false);
     }
 
+    public static function searchTermsWithSpecialCharacters(): array
+    {
+        return [
+            'cerquilha' => ['Programando em C#', 'C#'],
+            'interrogação' => ['Por quê?', 'quê?'],
+            'barra' => ['Entrada/Saída', 'Entrada/Saída'],
+        ];
+    }
+
+    /**
+     * A12: o front passou a codificar o termo com encodeURIComponent. Antes, "C#"
+     * buscava "C" e "quê?" buscava "quê". A barra precisa que a rota aceite "/".
+     */
+    #[DataProvider('searchTermsWithSpecialCharacters')]
+    public function test_show_finds_terms_with_special_characters(string $title, string $term): void
+    {
+        Books::factory()->create(['title' => $title]);
+        Books::factory()->create(['title' => 'Sem relacao']);
+
+        $this->ajax()->get('/books/'.rawurlencode($term))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.title', $title);
+    }
+
+    public function test_search_term_ending_in_edit_is_not_taken_for_copy_details(): void
+    {
+        // O edit só aceita id numérico; o resto é termo de busca.
+        Books::factory()->create(['title' => 'Livro/edit']);
+
+        $this->ajax()->get('/books/'.rawurlencode('Livro/edit'))
+            ->assertOk()
+            ->assertJsonPath('0.title', 'Livro/edit');
+    }
+
     public function test_store_creates_book_and_its_copies(): void
     {
         $user = $this->actingAsLibrarian();
@@ -127,21 +163,30 @@ class BooksTest extends TestCase
         $this->assertDatabaseCount('books', 0);
     }
 
-    public function test_store_without_number_of_copies_creates_book_without_copies(): void
+    public static function missingNumberOfCopies(): array
     {
-        // Campo vazio vira null no JSON; como no legado, o livro entra sem exemplares.
+        return [
+            'vazio (NaN vira null no JSON)' => [null, 'The number of issues field is required.'],
+            'zero' => [0, 'The number of issues field must be at least 1.'],
+        ];
+    }
+
+    #[DataProvider('missingNumberOfCopies')]
+    public function test_store_requires_at_least_one_copy(?int $number, string $message): void
+    {
+        // A13, mudança de propósito: antes o livro entrava sem exemplares e sem aviso.
         $this->actingAsLibrarian();
         $category = Categories::factory()->create();
 
         $this->ajax()->post('/books', [
             'add_book_data' => json_encode([
                 'title' => 'Sem exemplares', 'author' => 'Autor', 'description' => 'Desc',
-                'category' => $category->id, 'number' => null,
+                'category' => $category->id, 'number' => $number,
             ]),
-        ])->assertOk();
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', $message);
 
-        $book = Books::where('title', 'Sem exemplares')->firstOrFail();
-        $this->assertSame(0, Issue::where('book_id', $book->book_id)->count());
+        $this->assertDatabaseCount('books', 0);
     }
 
     public function test_store_with_incomplete_data_returns_422_with_message(): void
@@ -173,7 +218,7 @@ class BooksTest extends TestCase
                 'category' => $category->id, 'number' => -1,
             ]),
         ])->assertUnprocessable()
-            ->assertJsonPath('message', 'The number of issues field must be at least 0.');
+            ->assertJsonPath('message', 'The number of issues field must be at least 1.');
 
         $this->assertDatabaseCount('books', 0);
     }

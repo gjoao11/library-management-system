@@ -27,9 +27,6 @@ Route::view('/ui-exemplo', 'ui-exemplo')->name('ui-exemplo');
 // Unauthenticated group
 Route::middleware('guest')->group(function () {
 
-    // Create an account (POST)
-    Route::post('/create', [AccountController::class, 'postCreate'])->name('account-create-post');
-
     // Sign in (POST)
     Route::post('/sign-in', [AccountController::class, 'postSignIn'])->name('account-sign-in-post');
 
@@ -39,9 +36,6 @@ Route::middleware('guest')->group(function () {
     // Sign in (GET)
     Route::get('/sign-in', [AccountController::class, 'getSignIn'])->name('account-sign-in');
 
-    // Create an account (GET)
-    Route::get('/create', [AccountController::class, 'getCreate'])->name('account-create');
-
     // Student Registeration form
     Route::get('/student-registration', [StudentController::class, 'getRegistration'])->name('student-registration');
 });
@@ -49,8 +43,8 @@ Route::middleware('guest')->group(function () {
 // Busca pública de livros: aberta a visitantes e ao bibliotecário logado
 Route::get('/book', [BooksController::class, 'searchBook'])->name('search-book');
 
-// Leituras do catálogo ficam públicas: a busca pública de livros (/book) usa o show
-Route::resource('books', BooksController::class)->only(['index', 'show']);
+// Listagem do catálogo, pública. A busca (show) fica no fim do arquivo.
+Route::resource('books', BooksController::class)->only(['index']);
 
 // Authenticated group
 Route::middleware('auth')->group(function () {
@@ -66,7 +60,8 @@ Route::middleware('auth')->group(function () {
 
     // Cadastro de livros (POST /books) e detalhes do exemplar (GET /books/{id}/edit,
     // que mostra quem está com ele), só para o bibliotecário logado
-    Route::resource('books', BooksController::class)->only(['store', 'edit']);
+    // O id do exemplar é sempre número, para "/edit" não ser confundido com parte de uma busca.
+    Route::resource('books', BooksController::class)->only(['store', 'edit'])->where(['book' => '[0-9]+']);
 
     // Students
     Route::get('/registered-students', [StudentController::class, 'renderStudents'])->name('registered-students');
@@ -93,4 +88,15 @@ Route::middleware('auth')->group(function () {
 
     // Sign out (POST)
     Route::post('/sign-out', [AccountController::class, 'postSignOut'])->name('account-sign-out');
+
+    // Criação de contas de bibliotecário, só para o administrador (antes era pública)
+    Route::middleware('admin')->group(function () {
+        Route::get('/create', [AccountController::class, 'getCreate'])->name('account-create');
+        Route::post('/create', [AccountController::class, 'postCreate'])->name('account-create-post');
+    });
 });
+
+// Busca de livros, pública (a busca pública /book e a página inicial usam). O termo
+// pode ter "/" (por exemplo "Entrada/Saída"), por isso aceita qualquer texto. Fica
+// por último para não engolir GET /books/{id}/edit.
+Route::get('/books/{book}', [BooksController::class, 'show'])->where('book', '.+')->name('books.show');

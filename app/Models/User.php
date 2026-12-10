@@ -29,4 +29,15 @@ class User extends Authenticatable
      * @var array
      */
     protected $hidden = ['password'];
+
+    /**
+     * is_admin fica fora do $fillable: só o seeder e o comando app:make-admin
+     * dão o papel, nunca um formulário.
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_admin' => 'boolean',
+        ];
+    }
 }

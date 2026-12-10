@@ -28,6 +28,15 @@ class UserFactory extends Factory
             'username' => fake()->unique()->userName(),
             'password' => static::$password ??= Hash::make('password'),
             'verification_status' => 0,
+            'is_admin' => false,
         ];
+    }
+
+    /**
+     * Administrador: além do painel, pode criar contas de bibliotecário.
+     */
+    public function admin(): static
+    {
+        return $this->state(['is_admin' => true]);
     }
 }

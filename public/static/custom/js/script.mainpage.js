@@ -1,6 +1,6 @@
 function loadSearchedBooks(string){
     var url = config.path.ajax 
-            + "/books/" + string;
+            + "/books/" + encodeURIComponent(string);
 
     var table = $('#book-results'),
         table_parent_div = table.parents('table'),
@@ -27,7 +27,7 @@ function loadSearchedBooks(string){
 
 function loadIssue(issueID, module_box){
     var url = config.path.ajax 
-            + "/books/" + issueID + '/edit';
+            + "/books/" + encodeURIComponent(issueID) + '/edit';
 
     var default_tpl = _.template($('#search_issue').html());
 
@@ -45,7 +45,7 @@ function loadIssue(issueID, module_box){
 
 function loadStudent(studentID, module_box){
     var url = config.path.ajax 
-            + "/student/" + studentID;
+            + "/student/" + encodeURIComponent(studentID);
 
     var default_tpl = _.template($('#search_student').html());
 

@@ -73,6 +73,8 @@ PHP e Composer locais **não** são necessários: tudo roda em contêineres.
 
 6. Abrir http://localhost:8080 e entrar com `bibliotecario` / `DemoBiblioteca123`.
 
+   Essa conta é a de administrador: só ela vê o item "Create librarian account" no menu e cria as contas dos outros bibliotecários. Num banco que já existia antes do papel de administrador, rode `sail artisan migrate` e promova uma conta com `sail artisan app:make-admin {username}`.
+
 As credenciais e todos os dados de demonstração são fictícios e servem só para uso local. Eles são os mesmos do ambiente do legado (`legacy/seed/data.php`), para que as duas versões mostrem telas idênticas.
 
 ### Portas
@@ -102,6 +104,7 @@ abbr -a sail vendor/bin/sail                                          # fish
 | `sail npm run dev` | Servidor do Vite com recarga automática, para mexer nas telas novas (porta 5173) |
 | `sail npm run build` | Gerar o build do front em `public/build` |
 | `sail artisan migrate:fresh --seed` | Recriar o banco com os dados de demonstração (**apaga tudo**) |
+| `sail artisan app:make-admin {username}` | Dar o papel de administrador a uma conta (`--revoke` tira) |
 | `sail test` | Rodar os testes |
 | `sail pint` | Formatar o código |
 | `sail mysql` | Abrir o cliente do MySQL |
