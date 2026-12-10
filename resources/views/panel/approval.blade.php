@@ -37,18 +37,19 @@
                 <td>{{ $branch }}</td>
                 <td>{{ $categories[$student->category] ?? '' }}</td>
                 <td>
-                    <div class="flex gap-2">
-                        <form action="{{ route('student.update', $student->student_id) }}" method="POST">
+                    {{-- O primeiro envio trava os dois botões, para um duplo clique não mandar outro POST. --}}
+                    <div class="flex gap-2" x-data="{ sending: false }">
+                        <form action="{{ route('student.update', $student->student_id) }}" method="POST" x-on:submit="sending ? $event.preventDefault() : sending = true">
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="flag" value="1">
-                            <x-button variant="success">Approve</x-button>
+                            <x-button variant="success" x-bind:disabled="sending">Approve</x-button>
                         </form>
-                        <form action="{{ route('student.update', $student->student_id) }}" method="POST">
+                        <form action="{{ route('student.update', $student->student_id) }}" method="POST" x-on:submit="sending ? $event.preventDefault() : sending = true">
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="flag" value="0">
-                            <x-button variant="error">Reject</x-button>
+                            <x-button variant="error" x-bind:disabled="sending">Reject</x-button>
                         </form>
                     </div>
                 </td>
