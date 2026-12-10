@@ -32,6 +32,9 @@ O `@php` do começo do `x-field` e do `x-select` (chave do `old()`, id e `aria-*
 3. O controller devolve a view com os dados prontos, sem a rota JSON.
 4. Os testes que conferem o JSON antigo são reescritos de propósito para conferir o HTML e o redirecionamento.
 5. Os testes que abrem a tela chamam `$this->withoutVite()`: o job de testes do CI não roda o build, e sem ele o `@vite` falha.
+6. Testes de outros arquivos que abrem a tela (ex.: `RouteAccessTest`, `ReferenceListsTest`) só recebem o ajuste mínimo, como o `withoutVite()`, declarado no PR. O `FrontendLibrariesTest` usa uma tela ainda antiga como exemplo; quando ela migra, troque o exemplo.
+7. Campo sem componente (como `<textarea>`) fica direto na view, com o mesmo padrão de erro do `x-field`: classe `-error`, `aria-invalid`, `aria-describedby` e `<p id="...-error" class="text-error">`.
+8. Textos, labels, placeholders e opções ficam os da tela antiga, até os estranhos (ex.: o título "Student Registration Form" da busca pública). Uma troca de texto vira sugestão no PR, não mudança.
 
 ## Telas migradas
 
@@ -45,7 +48,7 @@ O `@php` do começo do `x-field` e do `x-select` (chave do `old()`, id e `aria-*
 
 ## O que sai junto
 
-No mesmo PR da tela saem o template Underscore, o script e as rotas JSON que só ela usava (tabela da seção 4 do plano). jQuery, Underscore, Bootstrap 2, Font Awesome 3, `theme.css`, `script.common.js` e os layouts antigos saem no PR de limpeza, no fim.
+No mesmo PR da tela saem o template Underscore, o script e as rotas JSON que só ela usava (tabela da seção 4 do plano). Antes de apagar, confira com `grep` nas views, nos JS (`public/static/custom/js`) e nos testes: o que outra tela antiga ainda usa fica até ela migrar. Hoje ficam `underscore/search_book` e `GET /books/{termo}` (página inicial, tela 11), `GET /books` e o resto do `script.addbook.js` (lista de livros, tela 6) e o `account/message` (layout antigo do painel, `layout/index`). jQuery, Underscore, Bootstrap 2, Font Awesome 3, `theme.css`, `script.common.js` e os layouts antigos saem no PR de limpeza, no fim.
 
 ## Regra visual
 
