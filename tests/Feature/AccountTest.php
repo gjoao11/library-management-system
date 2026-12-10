@@ -108,7 +108,7 @@ class AccountTest extends TestCase
             ->assertOk()
             ->assertSee('value="maria"', false)
             ->assertDontSee('value="segredo"', false)
-            ->assertSee('The password again field must match password.')
+            ->assertSee('<p id="password_again-error" class="text-error">The password again field must match password.</p>', false)
             ->assertDontSee('username-error', false);
     }
 
@@ -274,6 +274,16 @@ class AccountTest extends TestCase
             'password' => 'segredo',
             'password_again' => 'segredo',
         ])->assertRedirect('/create')->assertSessionHasErrors('username');
+
+        $this->withoutVite();
+        $this->followingRedirects()
+            ->post('/create', [
+                'username' => 'repetido',
+                'password' => 'segredo',
+                'password_again' => 'segredo',
+            ])
+            ->assertOk()
+            ->assertSee('<p id="username-error" class="text-error">The username has already been taken.</p>', false);
     }
 
     public function test_signs_in_with_valid_credentials(): void
