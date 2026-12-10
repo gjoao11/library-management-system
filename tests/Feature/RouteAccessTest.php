@@ -38,6 +38,9 @@ class RouteAccessTest extends TestCase
     #[DataProvider('guestPages')]
     public function test_guest_page_is_shown_to_visitors(string $uri): void
     {
+        // O login já usa o layout novo, e o job de testes do CI não roda o build do Vite.
+        $this->withoutVite();
+
         $this->get($uri)->assertOk();
     }
 

@@ -4,7 +4,8 @@ Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade m
 
 ## Layouts
 
-- `<x-layouts.app>`: página em branco com o build do Vite (fase B). Serve para login, criação de conta e telas públicas.
+- `<x-layouts.app>`: página em branco com o build do Vite (fase B). Os outros dois layouts partem dele.
+- `<x-layouts.guest title="...">`: telas de visitante (login, cadastro de estudante, busca pública). Barra com "ALMS", conteúdo centralizado e o rodapé com "Fork on Github". O rodapé repete o do painel e vira componente no PR de limpeza. Não mostra a mensagem de sessão sozinho: cada tela põe o `<x-session-alert>` com o tipo certo, porque a chave `global` é erro no login e sucesso no cadastro.
 - `<x-layouts.panel title="...">`: painel do bibliotecário. Usa o `x-layouts.app` e acrescenta a barra com "ALMS", o menu lateral, a mensagem de sessão `global` e o rodapé com o link "Fork on Github". Em tela estreita, o menu vira gaveta (drawer) aberta pelo botão da barra.
 
 ## Componentes
@@ -23,10 +24,17 @@ Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade m
 
 ## Como uma tela migra
 
-1. A view passa a usar `<x-layouts.app>` ou `<x-layouts.panel>` e os componentes acima.
+1. A view passa a usar `<x-layouts.guest>` (visitante) ou `<x-layouts.panel>` (painel) e os componentes acima. O título da aba fica o de hoje (`Automated Library Management System`).
 2. Filtros e buscas viram formulários GET com paginação. Cadastros e empréstimos viram formulários POST com redirecionamento, `@csrf` e mensagens de validação.
 3. O controller devolve a view com os dados prontos, sem a rota JSON.
 4. Os testes que conferem o JSON antigo são reescritos de propósito para conferir o HTML e o redirecionamento.
+5. Os testes que abrem a tela chamam `$this->withoutVite()`: o job de testes do CI não roda o build, e sem ele o `@vite` falha.
+
+## Telas migradas
+
+| PR | Tela | O que mudou |
+|---|---|---|
+| #39 | Login (`/sign-in`) | `account/signin` passou a usar o `x-layouts.guest`, o `x-field`, o `x-button` e o `<x-session-alert type="error" />`. Mesmos campos, textos, "Remember me" e links da seção do estudante. A credencial inválida aparece como alerta de erro (antes, verde). O usuário digitado volta depois de um erro de validação, e o erro do usuário aparece embaixo do campo; antes o campo lia chaves que não existiam (`login`, `user_login`). Nenhum arquivo saiu: `account/index`, `account/message` e `account/navigation_*` ainda servem a criação de conta, a busca pública e o cadastro de estudante. |
 
 ## O que sai junto
 
