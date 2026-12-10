@@ -1,6 +1,6 @@
 # Front novo (fase C)
 
-Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade monta o HTML, Alpine.js cuida da interação e Tailwind com DaisyUI 5 cuidam do estilo. Os componentes ficam em `resources/views/components/` e são anônimos. A fase C acabou com o #50 (limpeza): as 11 telas usam este padrão, e o front antigo saiu (ver "O que saiu junto").
+Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade monta o HTML, Alpine.js cuida da interação e Tailwind com DaisyUI 5 cuidam do estilo. Os componentes ficam em `resources/views/components/` e são anônimos. O #50 (limpeza) fecha o código da fase C: as 11 telas usam este padrão, e o front antigo saiu (ver "O que saiu junto"). Pelo plano, a fase só termina depois da conferência de todas as telas no navegador, em tela larga e estreita, que ainda está pendente.
 
 ## Layouts
 

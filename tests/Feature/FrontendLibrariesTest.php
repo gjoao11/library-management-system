@@ -47,8 +47,15 @@ class FrontendLibrariesTest extends TestCase
     public function test_old_front_files_are_gone(): void
     {
         $this->assertDirectoryDoesNotExist(public_path('static'));
-        $this->assertFalse(view()->exists('layout.index'));
-        $this->assertFalse(view()->exists('common.scripts'));
+
+        $views = [
+            'layout.index', 'layout.template_navbar', 'layout.template_leftbar', 'layout.template_footer',
+            'common.head', 'common.scripts', 'common.script_top', 'common.script_bottom',
+            'account.message', 'underscore.alert_box', 'ui-exemplo',
+        ];
+        foreach ($views as $view) {
+            $this->assertFalse(view()->exists($view), "A view {$view} ainda existe.");
+        }
     }
 
     public function test_phase_b_example_page_is_gone(): void

@@ -142,7 +142,7 @@ class PanelLayoutTest extends TestCase
             ->assertSee('<title>'.config('app.name').'</title>', false);
     }
 
-    public function test_panel_and_guest_layouts_share_the_footer(): void
+    public function test_panel_and_guest_layouts_render_the_same_footer(): void
     {
         $footer = [
             '&copy; '.date('Y').' - Automated Library Management System. All rights reserved.',
