@@ -1,4 +1,4 @@
-<x-layouts.guest title="Sign In">
+<x-layouts.guest title="Automated Library Management System">
     {{-- Aqui a mensagem global é sempre a de credencial inválida. --}}
     <x-session-alert type="error" />
 

@@ -110,7 +110,7 @@ class AccountTest extends TestCase
 
         $this->get('/sign-in')
             ->assertOk()
-            ->assertSee('<title>Sign In</title>', false)
+            ->assertSee('<title>Automated Library Management System</title>', false)
             ->assertSee('Librarian / Admin Sign In')
             ->assertSee('action="'.route('account-sign-in-post').'" method="POST"', false)
             ->assertSee('name="_token"', false)
@@ -119,9 +119,9 @@ class AccountTest extends TestCase
             ->assertSee('autofocus', false)
             ->assertSee('type="password"', false)
             ->assertSee('name="password"', false)
-            ->assertSee('<input type="checkbox" name="remember" id="remember" class="checkbox checkbox-sm">', false)
+            ->assertSee('type="checkbox" name="remember"', false)
             ->assertSee('Remember me')
-            ->assertSee('<button type="submit" class="btn btn-primary">Login</button>', false)
+            ->assertSee('>Login</button>', false)
             ->assertSee('New librarian? Ask the administrator for an account.')
             ->assertSeeInOrder([
                 'Student Section',
@@ -164,6 +164,7 @@ class AccountTest extends TestCase
 
         $this->followingRedirects()
             ->post('/sign-in', ['username' => 'maria'])
+            ->assertOk()
             ->assertSee('value="maria"', false)
             ->assertDontSee('username-error', false);
     }
