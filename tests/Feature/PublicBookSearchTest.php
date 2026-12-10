@@ -8,10 +8,7 @@ use App\Models\Issue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * C4: a busca pública (/book) virou formulário GET com paginação, no lugar
- * do script.searchbook.js, que chamava GET /books/{termo} e montava a tabela.
- */
+// C4: a busca pública virou formulário GET com paginação, no lugar do script.searchbook.js.
 class PublicBookSearchTest extends TestCase
 {
     use RefreshDatabase;
@@ -59,6 +56,20 @@ class PublicBookSearchTest extends TestCase
                 '<td>'.$byAuthor->book_id.'</td>', '<td>Ubirajara</td>', '<td>José de Iracema</td>', '<td>Romance</td>', 'badge-error', 'Not Available',
             ], false)
             ->assertDontSee('Dom Casmurro');
+    }
+
+    public function test_blank_or_non_text_search_shows_only_the_form(): void
+    {
+        Books::factory()->create(['title' => 'Iracema']);
+
+        $this->get('/book?search=%20%20%20')
+            ->assertOk()
+            ->assertDontSee('<table', false);
+
+        $this->get('/book?search[]=Iracema')
+            ->assertOk()
+            ->assertDontSee('<table', false)
+            ->assertDontSee('Iracema');
     }
 
     public function test_search_without_results_shows_the_empty_message(): void
