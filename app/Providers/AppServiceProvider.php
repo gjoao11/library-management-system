@@ -35,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
         );
 
         View::composer(
-            ['panel.index', 'panel.students', 'panel.approval', 'public.registration'],
+            ['panel.students', 'panel.approval', 'public.registration'],
             fn (ViewInstance $view) => $this->fillMissing($view, [
                 'branch_list' => fn (ReferenceLists $lists) => $lists->branches(),
                 'student_categories_list' => fn (ReferenceLists $lists) => $lists->studentCategories(),

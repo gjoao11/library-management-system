@@ -55,10 +55,8 @@ Route::middleware('auth')->group(function () {
     // Render All Books panel
     Route::get('/all-books', [BooksController::class, 'renderAllBooks'])->name('all-books');
 
-    // Cadastro de livros (POST /books) e detalhes do exemplar (GET /books/{id}/edit,
-    // que mostra quem está com ele), só para o bibliotecário logado
-    // O id do exemplar é sempre número, para "/edit" não ser confundido com parte de uma busca.
-    Route::resource('books', BooksController::class)->only(['store', 'edit'])->where(['book' => '[0-9]+']);
+    // Cadastro de livros (POST /books); os detalhes do exemplar saíram para a página inicial (/?issue=...).
+    Route::resource('books', BooksController::class)->only(['store']);
 
     // Students
     Route::get('/registered-students', [StudentController::class, 'renderStudents'])->name('registered-students');
@@ -66,8 +64,8 @@ Route::middleware('auth')->group(function () {
     // Render students approval panel
     Route::get('/students-for-approval', [StudentController::class, 'renderApprovalStudents'])->name('students-for-approval');
 
-    // show é a busca de estudante da página inicial; update, o formulário da aprovação.
-    Route::resource('student', StudentController::class)->only(['show', 'update']);
+    // Formulário da aprovação; a ficha do estudante saiu para a página inicial (/?student=...).
+    Route::resource('student', StudentController::class)->only(['update']);
 
     // Issue Logs
     Route::get('/issue-return', [LogController::class, 'renderIssueReturn'])->name('issue-return');
@@ -90,8 +88,3 @@ Route::middleware('auth')->group(function () {
         Route::post('/create', [AccountController::class, 'postCreate'])->name('account-create-post');
     });
 });
-
-// Busca de livros, pública (só a página inicial usa; a busca pública /book não). O termo
-// pode ter "/" (por exemplo "Entrada/Saída"), por isso aceita qualquer texto. Fica
-// por último para não engolir GET /books/{id}/edit.
-Route::get('/books/{book}', [BooksController::class, 'show'])->where('book', '.+')->name('books.show');
