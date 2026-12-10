@@ -1,53 +1,17 @@
-@extends('account.index')
+<x-layouts.panel title="Automated Library Management System">
+    <section class="card card-border bg-base-100 max-w-md">
+        <form class="card-body" action="{{ route('account-create-post') }}" method="POST">
+            @csrf
+            <h1 class="card-title">New librarian account</h1>
 
-@section('content')
+            <x-field name="username" label="Username" placeholder="Username" />
+            <x-field name="password" label="Password" type="password" placeholder="Password" />
+            <x-field name="password_again" label="Confirm Password" type="password" placeholder="Confirm Password" />
 
-<div class="wrapper">
-	<div class="container">
-		<div class="row">
-			<div class="module module-login span4 offset4">
-				<form class="form-vertical" action="{{ route('account-create-post') }}" method="POST">
-					<div class="module-head">
-						<h3>New librarian account</h3>
-					</div>
-					<div class="module-body">
-						<div class="control-group">
-							<div class="controls row-fluid">
-								<input class="span12" type="text" placeholder="Username" name="username" value="{{ old('username') }}">
-								@if($errors->has('username'))
-									{{ $errors->first('username')}}
-								@endif
-							</div>
-						</div>
-						<div class="control-group">
-							<div class="controls row-fluid">
-								<input class="span12" type="password" name="password" placeholder="Password">
-								@if($errors->has('password'))
-									{{ $errors->first('password')}}
-								@endif
-							</div>
-						</div>
-						<div class="control-group">
-							<div class="controls row-fluid">
-								<input class="span12" type="password" name="password_again" placeholder="Confirm Password">
-								@if($errors->has('password_again'))
-									{{ $errors->first('password_again')}}
-								@endif
-							</div>
-						</div>
-					</div>
-					<div class="module-foot">
-						<div class="control-group">
-							<div class="controls clearfix">
-								<button type="submit" class="btn btn-info pull-right">Create Account</button>
-								@csrf
-							</div>
-						</div>
-						<a href="{{ route('home') }}">Back to the panel</a>
-					</div>
-				</form>
-			</div>
-		</div>
-	</div>
-</div>
-@stop
+            <div class="card-actions mt-2 items-center justify-between">
+                <a href="{{ route('home') }}" class="link">Back to the panel</a>
+                <x-button>Create Account</x-button>
+            </div>
+        </form>
+    </section>
+</x-layouts.panel>

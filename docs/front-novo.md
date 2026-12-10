@@ -6,7 +6,7 @@ Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade m
 
 - `<x-layouts.app>`: página em branco com o build do Vite (fase B). Os outros dois layouts partem dele.
 - `<x-layouts.guest title="...">`: telas de visitante (login, cadastro de estudante, busca pública). Barra com "ALMS", conteúdo centralizado e o rodapé com "Fork on Github". O rodapé repete o do painel e vira componente no PR de limpeza. Não mostra a mensagem de sessão sozinho: cada tela põe o `<x-session-alert>` com o tipo certo, porque a chave `global` é erro no login e sucesso no cadastro.
-- `<x-layouts.panel title="...">`: painel do bibliotecário. Usa o `x-layouts.app` e acrescenta a barra com "ALMS", o menu lateral, a mensagem de sessão `global` e o rodapé com o link "Fork on Github". Em tela estreita, o menu vira gaveta (drawer) aberta pelo botão da barra.
+- `<x-layouts.panel title="...">`: painel do bibliotecário. Usa o `x-layouts.app` e acrescenta a barra com "ALMS", o menu lateral, a mensagem de sessão `global` e o rodapé com o link "Fork on Github". Em tela estreita, o menu vira gaveta (drawer) aberta pelo botão da barra. A mensagem `global` aparece sempre como sucesso; uma tela do painel que precise dela como erro tem de tratar isso no PR dela.
 
 ## Componentes
 
@@ -35,6 +35,7 @@ Padrão das telas da fase C do [`plano-evolucao.md`](plano-evolucao.md). Blade m
 | PR | Tela | O que mudou |
 |---|---|---|
 | #39 | Login (`/sign-in`) | `account/signin` passou a usar o `x-layouts.guest`, o `x-field`, o `x-button` e o `<x-session-alert type="error" />`. Mesmos campos, textos, "Remember me" e links da seção do estudante. A credencial inválida aparece como alerta de erro (antes, verde). O usuário digitado volta depois de um erro de validação, e o erro do usuário aparece embaixo do campo; antes o campo lia chaves que não existiam (`login`, `user_login`). Nenhum arquivo saiu: `account/index`, `account/message` e `account/navigation_*` ainda servem a criação de conta, a busca pública e o cadastro de estudante. |
+| #40 | Criação de conta (`/create`) | `account/create` passou a usar o `x-layouts.panel` (antes, o layout antigo das contas, de visitante), com o menu e o item "Create librarian account" marcado, e o `x-field` e o `x-button`. Mudança de propósito: desde o A1 só o admin logado abre a tela, então ela fica no painel. Mesmos campos, placeholders, botão "Create Account" e link "Back to the panel"; os campos ganharam label. A mensagem de sucesso vem do layout do painel (alerta de sucesso). Os erros de validação aparecem embaixo de cada campo, com borda vermelha; o usuário continua voltando preenchido. Nenhum arquivo saiu: `account/index` e os parciais seguem com o cadastro de estudante e a busca pública, e o `account/message` com o layout antigo do painel. |
 
 ## O que sai junto
 
