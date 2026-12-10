@@ -4,19 +4,14 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-// O script.addbook.js manda o livro como JSON em "add_book_data"; ele é aberto no campo "book".
+// O formulário de /add-books manda os campos em "book[...]".
 class StoreBookRequest extends FormRequest
 {
+    protected $redirectRoute = 'add-books';
+
     public function authorize(): bool
     {
         return true;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $book = json_decode((string) $this->input('add_book_data'), true);
-
-        $this->merge(['book' => is_array($book) ? $book : null]);
     }
 
     public function rules(): array

@@ -61,6 +61,8 @@ class RouteAccessTest extends TestCase
     #[DataProvider('authenticatedPages')]
     public function test_authenticated_page_is_shown_to_signed_in_users(string $uri): void
     {
+        // O cadastro de livros já usa o layout novo, e o job de testes do CI não roda o build do Vite.
+        $this->withoutVite();
         $this->actingAsLibrarian();
 
         $this->get($uri)->assertOk();

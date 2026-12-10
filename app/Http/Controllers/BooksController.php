@@ -27,7 +27,8 @@ class BooksController extends BaseController
     {
         $books->add($request->book(), Auth::id());
 
-        return 'Books Added successfully to Database';
+        return redirect()->route('add-books')
+            ->with('global', 'Books Added successfully to Database');
     }
 
     public function show(string $string)

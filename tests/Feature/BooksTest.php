@@ -128,20 +128,26 @@ class BooksTest extends TestCase
             ->assertJsonPath('0.title', 'Livro/edit');
     }
 
+    // C5: o cadastro deixou de mandar o JSON em "add_book_data" por AJAX; agora é formulário POST.
+    private function bookForm(array $book): array
+    {
+        return ['book' => $book + [
+            'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
+            'category' => Categories::factory()->create()->id, 'number' => 1,
+        ]];
+    }
+
     public function test_store_creates_book_and_its_copies(): void
     {
         $user = $this->actingAsLibrarian();
-        $category = Categories::factory()->create();
 
-        $this->ajax()->post('/books', [
-            'add_book_data' => json_encode([
-                'title' => 'Codigo Limpo',
-                'author' => 'Robert C. Martin',
-                'description' => 'Habilidades praticas',
-                'category' => $category->id,
-                'number' => 3,
-            ]),
-        ])->assertOk()->assertSeeText('Books Added successfully to Database');
+        $this->post('/books', $this->bookForm([
+            'title' => 'Codigo Limpo',
+            'author' => 'Robert C. Martin',
+            'description' => 'Habilidades praticas',
+            'number' => 3,
+        ]))->assertRedirect('/add-books')
+            ->assertSessionHas('global', 'Books Added successfully to Database');
 
         $book = Books::where('title', 'Codigo Limpo')->firstOrFail();
         $this->assertSame($user->id, $book->added_by);
@@ -151,14 +157,8 @@ class BooksTest extends TestCase
     public function test_store_requires_a_signed_in_librarian(): void
     {
         // Até o T1 só o modo estrito do MySQL barrava o visitante (500, added_by nulo).
-        $category = Categories::factory()->create();
-
-        $this->ajax()->post('/books', [
-            'add_book_data' => json_encode([
-                'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
-                'category' => $category->id, 'number' => 1,
-            ]),
-        ])->assertUnauthorized();
+        $this->post('/books', $this->bookForm([]))->assertRedirect('/sign-in');
+        $this->ajax()->post('/books', $this->bookForm([]))->assertUnauthorized();
 
         $this->assertDatabaseCount('books', 0);
     }
@@ -166,103 +166,137 @@ class BooksTest extends TestCase
     public static function missingNumberOfCopies(): array
     {
         return [
-            'vazio (NaN vira null no JSON)' => [null, 'The number of issues field is required.'],
+            'vazio' => [null, 'The number of issues field is required.'],
             'zero' => [0, 'The number of issues field must be at least 1.'],
+            'negativo' => [-1, 'The number of issues field must be at least 1.'],
+            'não inteiro' => ['1.5', 'The number of issues field must be an integer.'],
         ];
     }
 
     #[DataProvider('missingNumberOfCopies')]
-    public function test_store_requires_at_least_one_copy(?int $number, string $message): void
+    public function test_store_requires_at_least_one_copy(int|string|null $number, string $message): void
     {
         // A13, mudança de propósito: antes o livro entrava sem exemplares e sem aviso.
+        $this->withoutVite();
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create();
 
-        $this->ajax()->post('/books', [
-            'add_book_data' => json_encode([
-                'title' => 'Sem exemplares', 'author' => 'Autor', 'description' => 'Desc',
-                'category' => $category->id, 'number' => $number,
-            ]),
-        ])->assertUnprocessable()
-            ->assertJsonPath('message', $message);
+        $this->followingRedirects()
+            ->post('/books', $this->bookForm(['title' => 'Sem exemplares', 'number' => $number]))
+            ->assertOk()
+            ->assertSee('<p id="book-number-error" class="text-error">'.$message.'</p>', false)
+            ->assertSee('value="Sem exemplares"', false);
 
         $this->assertDatabaseCount('books', 0);
     }
 
-    public function test_store_with_incomplete_data_returns_422_with_message(): void
+    public function test_store_with_incomplete_data_shows_the_error_under_the_field(): void
     {
         // Antes, o insert falhava no banco e a resposta era 500.
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create();
 
-        $this->ajax()->post('/books', [
-            'add_book_data' => json_encode([
-                'title' => '', 'author' => 'Autor', 'description' => 'Desc',
-                'category' => $category->id, 'number' => 1,
-            ]),
-        ])->assertUnprocessable()
-            ->assertJsonPath('message', 'The title field is required.');
+        $this->post('/books', $this->bookForm(['title' => '']))
+            ->assertRedirect('/add-books')
+            ->assertSessionHasErrors(['book.title' => 'The title field is required.']);
 
         $this->assertDatabaseCount('books', 0);
     }
 
-    public function test_store_with_negative_number_of_copies_returns_422(): void
-    {
-        // Antes do T1 o legado cadastrava o livro sem exemplares.
-        $this->actingAsLibrarian();
-        $category = Categories::factory()->create();
-
-        $this->ajax()->post('/books', [
-            'add_book_data' => json_encode([
-                'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
-                'category' => $category->id, 'number' => -1,
-            ]),
-        ])->assertUnprocessable()
-            ->assertJsonPath('message', 'The number of issues field must be at least 1.');
-
-        $this->assertDatabaseCount('books', 0);
-    }
-
-    public function test_store_with_blank_text_fields_returns_422(): void
+    public function test_store_with_blank_text_fields_is_rejected(): void
     {
         // Antes do T1 o legado gravava título, autor e descrição só com espaços.
+        $this->withoutVite();
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create();
 
-        $this->ajax()->post('/books', [
-            'add_book_data' => json_encode([
-                'title' => '   ', 'author' => '  ', 'description' => ' ',
-                'category' => $category->id, 'number' => 1,
-            ]),
-        ])->assertUnprocessable()
-            ->assertJsonPath('message', 'The title field is required. (and 2 more errors)');
+        $this->followingRedirects()
+            ->post('/books', $this->bookForm(['title' => '   ', 'author' => '  ', 'description' => ' ']))
+            ->assertOk()
+            ->assertSee('<p id="book-title-error" class="text-error">The title field is required.</p>', false)
+            ->assertSee('<p id="book-author-error" class="text-error">The author field is required.</p>', false)
+            ->assertSee('<p id="book-description-error" class="text-error">The description field is required.</p>', false);
 
         $this->assertDatabaseCount('books', 0);
     }
 
-    public function test_store_with_unknown_category_returns_422(): void
+    public function test_store_with_unknown_category_is_rejected(): void
     {
         $this->actingAsLibrarian();
 
-        $this->ajax()->post('/books', [
-            'add_book_data' => json_encode([
-                'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
-                'category' => 999, 'number' => 1,
-            ]),
-        ])->assertUnprocessable()
-            ->assertJsonPath('message', 'The selected category is invalid.');
+        $this->post('/books', $this->bookForm(['category' => 999]))
+            ->assertRedirect('/add-books')
+            ->assertSessionHasErrors(['book.category' => 'The selected category is invalid.']);
 
         $this->assertDatabaseCount('books', 0);
     }
 
-    public function test_store_without_book_data_returns_422(): void
+    public function test_store_without_book_data_is_rejected(): void
     {
         $this->actingAsLibrarian();
 
-        $this->ajax()->post('/books', ['add_book_data' => 'not json'])
-            ->assertUnprocessable();
+        $this->post('/books', [])
+            ->assertRedirect('/add-books')
+            ->assertSessionHasErrors('book');
 
         $this->assertDatabaseCount('books', 0);
+    }
+
+    public function test_add_books_page_uses_the_panel_layout_with_the_same_fields_and_texts(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $category = Categories::factory()->create(['category' => 'Romance']);
+
+        $this->get('/add-books')
+            ->assertOk()
+            ->assertSee('<title>Automated Library Management System</title>', false)
+            ->assertSeeInOrder(['href="'.route('add-books').'"', 'class="menu-active"', 'Add Books'], false)
+            ->assertSee('action="'.route('books.store').'" method="POST"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSeeInOrder([
+                'Title Of Book', 'name="book[title]"', 'placeholder="Enter the title of the book here..."',
+                'Author Name', 'name="book[author]"', 'placeholder="Enter the name of author for the book here..."',
+                'Description of Book', 'name="book[description]"', 'placeholder="Enter few lines about the book here"',
+                'Category', 'name="book[category]"', '<option value="'.$category->id.'"', '>Romance</option>',
+                'Number of issues', 'type="number"', 'name="book[number]"', 'min="1"', 'placeholder="How many issues are there?"',
+            ], false)
+            ->assertSee('>Add Books</button>', false)
+            ->assertDontSee('script.addbook.js', false)
+            ->assertDontSee('static/scripts/jquery', false)
+            ->assertDontSee('role="alert"', false);
+    }
+
+    public function test_added_book_shows_the_success_alert_on_the_form(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+
+        $this->followingRedirects()
+            ->post('/books', $this->bookForm(['title' => 'Iracema']))
+            ->assertOk()
+            ->assertSee('class="alert alert-success"', false)
+            ->assertSee('Books Added successfully to Database')
+            ->assertDontSee('value="Iracema"', false);
+    }
+
+    public function test_typed_values_come_back_after_an_error(): void
+    {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
+        $categories = Categories::factory()->count(2)->create();
+
+        $html = $this->followingRedirects()
+            ->post('/books', ['book' => [
+                'title' => 'Iracema', 'author' => '', 'description' => 'Lenda do Ceará',
+                'category' => $categories[1]->id, 'number' => 2,
+            ]])
+            ->assertOk()
+            ->assertSee('value="Iracema"', false)
+            ->assertSee('>Lenda do Ceará</textarea>', false)
+            ->assertSee('<option value="'.$categories[1]->id.'" selected>', false)
+            ->assertSee('value="2"', false)
+            ->assertSee('<p id="book-author-error" class="text-error">The author field is required.</p>', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString('book-title-error', $html);
     }
 
     public function test_edit_shows_available_copy(): void
