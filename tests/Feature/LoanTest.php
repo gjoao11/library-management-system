@@ -95,6 +95,9 @@ class LoanTest extends TestCase
             'decimal' => ['1.5'],
             'lista' => [['1']],
             'maior que o inteiro do PHP' => ['99999999999999999999'],
+            // A regra integer recusa zero à esquerda e notação científica (o ctype_digit antigo aceitava 007).
+            'zero à esquerda' => ['007'],
+            'notação científica' => ['1e3'],
         ];
     }
 
@@ -214,6 +217,21 @@ class LoanTest extends TestCase
 
         $this->assertSame('0', $log->fresh()->return_time);
         $this->assertSame(1, $student->fresh()->books_issued);
+    }
+
+    public function test_return_accepts_a_plus_sign_before_the_id(): void
+    {
+        // Comportamento atual: a regra integer aceita "+7" (o ctype_digit antigo recusava) e devolve o exemplar 7.
+        $student = $this->student(['books_issued' => 1]);
+        $log = Logs::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => Issue::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
+
+        $this->returnCopy(['bookID' => '+7'])
+            ->assertRedirect(route('issue-return'))
+            ->assertSessionHas('return_success', 'Successfully returned')
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotSame('0', $log->fresh()->return_time);
+        $this->assertSame(1, Issue::find(7)->available_status);
     }
 
     public function test_does_not_return_without_the_field(): void
@@ -500,7 +518,7 @@ class LoanTest extends TestCase
 
         $response = $this->get('/issue-return')->assertOk();
 
-        $this->assertSame(2, substr_count($response->getContent(), 'x-data="{ sending: false }" x-on:submit="sending ? $event.preventDefault() : sending = true"'));
+        $this->assertSame(2, substr_count($response->getContent(), 'x-data="{ sending: false }" x-on:submit="sending ? $event.preventDefault() : sending = true" x-on:pageshow.window="if ($event.persisted) sending = false"'));
         $response->assertSeeInOrder(['x-bind:disabled="sending"', 'Issue Book', 'x-bind:disabled="sending"', 'Return Book'], false);
     }
 

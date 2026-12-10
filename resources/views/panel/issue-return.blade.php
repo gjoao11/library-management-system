@@ -2,9 +2,10 @@
     {{-- Os dois formulários mandam data[bookID]: só o que falhou recebe o que foi digitado. --}}
     @php($issueFailed = $errors->hasBag('issue') || session()->has('issue_error'))
     @php($returnFailed = $errors->hasBag('return') || session()->has('return_error'))
+    {{-- Ao voltar pelo histórico (bfcache), o pageshow reabilita o botão travado no envio. --}}
 
     <section class="card card-border bg-base-100 max-w-2xl">
-        <form class="card-body" action="{{ route('issue-log.store') }}" method="POST" x-data="{ sending: false }" x-on:submit="sending ? $event.preventDefault() : sending = true">
+        <form class="card-body" action="{{ route('issue-log.store') }}" method="POST" x-data="{ sending: false }" x-on:submit="sending ? $event.preventDefault() : sending = true" x-on:pageshow.window="if ($event.persisted) sending = false">
             @csrf
             <h2 class="card-title">Issue a new Book</h2>
 
@@ -21,7 +22,7 @@
     </section>
 
     <section class="card card-border bg-base-100 max-w-2xl">
-        <form class="card-body" action="{{ route('issue-log-return') }}" method="POST" x-data="{ sending: false }" x-on:submit="sending ? $event.preventDefault() : sending = true">
+        <form class="card-body" action="{{ route('issue-log-return') }}" method="POST" x-data="{ sending: false }" x-on:submit="sending ? $event.preventDefault() : sending = true" x-on:pageshow.window="if ($event.persisted) sending = false">
             @csrf
             <h2 class="card-title">Return a Book</h2>
 
