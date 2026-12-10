@@ -57,8 +57,8 @@ class BooksController extends BaseController
 
     public function searchBook(Request $request)
     {
-        // Como no script antigo, a busca vazia só mostra o formulário.
-        $search = (string) $request->query('search', '');
+        // Busca vazia, só com espaços (o TrimStrings apara) ou que não é texto só mostra o formulário.
+        $search = is_string($request->query('search')) ? $request->query('search') : '';
         $books = $search === '' ? null : Books::select('book_id', 'title', 'author', 'description', 'category_id')
             ->search($search)
             ->withExists(['copies as availability' => fn ($query) => $query->where('available_status', 1)])
