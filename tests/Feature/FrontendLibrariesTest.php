@@ -34,6 +34,24 @@ class FrontendLibrariesTest extends TestCase
             ->assertDontSee('underscore-min.js', false);
     }
 
+    /**
+     * O layout novo (fase B) carrega o build do Vite. Os layouts antigos
+     * não podem carregá-lo: DaisyUI e Bootstrap usam as mesmas classes.
+     */
+    #[DataProvider('pages')]
+    public function test_page_does_not_load_the_vite_assets(string $uri, bool $signedIn): void
+    {
+        if ($signedIn) {
+            $this->actingAsLibrarian();
+        }
+
+        $this->get($uri)
+            ->assertOk()
+            ->assertDontSee('build/assets', false)
+            ->assertDontSee('@vite/client', false)
+            ->assertDontSee('resources/js/app.js', false);
+    }
+
     public function test_library_files_exist(): void
     {
         $this->assertFileExists(public_path('static/scripts/jquery-3.8.0.min.js'));

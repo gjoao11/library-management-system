@@ -14,6 +14,8 @@ Este repositório é um fork de [prabhakar267/library-management-system](https:/
 
 No front-end, o jQuery foi atualizado do 1.9.1 para o 3.8.0 e o Underscore.js do 1.8.3 para o 1.13.8, e o jQuery UI, que nenhuma tela usava, foi removido. O Bootstrap 2.2.2 continua, e o visual e o comportamento das telas permanecem os mesmos. Os detalhes estão em [`docs/mudancas-bibliotecas.md`](docs/mudancas-bibliotecas.md).
 
+As telas novas (fase C do [`docs/plano-evolucao.md`](docs/plano-evolucao.md)) usam outro layout, `x-layouts.app`, com Tailwind CSS 4, DaisyUI, Alpine.js e ícones Lucide, gerados pelo Vite. As telas antigas não carregam esses arquivos, porque DaisyUI e Bootstrap usam as mesmas classes.
+
 ## Pré-requisitos
 
 - **Docker** com o motor rodando (`docker info` deve responder).
@@ -60,7 +62,16 @@ PHP e Composer locais **não** são necessários: tudo roda em contêineres.
    ./vendor/bin/sail artisan migrate:fresh --seed
    ```
 
-5. Abrir http://localhost:8080 e entrar com `bibliotecario` / `DemoBiblioteca123`.
+5. Instalar as dependências do front e gerar o build. O Node roda dentro do contêiner, então não precisa estar instalado na máquina:
+
+   ```bash
+   ./vendor/bin/sail npm ci
+   ./vendor/bin/sail npm run build
+   ```
+
+   Sem o build, as telas do layout novo dão erro (`Vite manifest not found`). As telas antigas funcionam sem ele.
+
+6. Abrir http://localhost:8080 e entrar com `bibliotecario` / `DemoBiblioteca123`.
 
    Essa conta é a de administrador: só ela vê o item "Create librarian account" no menu e cria as contas dos outros bibliotecários. Num banco que já existia antes do papel de administrador, rode `sail artisan migrate` e promova uma conta com `sail artisan app:make-admin {username}`.
 
@@ -89,6 +100,9 @@ abbr -a sail vendor/bin/sail                                          # fish
 | `sail up -d` / `sail stop` | Subir / parar os contêineres |
 | `sail artisan ...` | Comandos do Artisan |
 | `sail composer ...` | Composer dentro do contêiner |
+| `sail npm ci` | Instalar as dependências do front a partir do `package-lock.json` |
+| `sail npm run dev` | Servidor do Vite com recarga automática, para mexer nas telas novas (porta 5173) |
+| `sail npm run build` | Gerar o build do front em `public/build` |
 | `sail artisan migrate:fresh --seed` | Recriar o banco com os dados de demonstração (**apaga tudo**) |
 | `sail artisan app:make-admin {username}` | Dar o papel de administrador a uma conta (`--revoke` tira) |
 | `sail test` | Rodar os testes |
@@ -105,7 +119,8 @@ sail pint           # formata
 
 - Os testes são **de caracterização**: registram o comportamento atual do sistema, inclusive o estranho, para que a refatoração não mude nada sem querer. Se um teste quebrar porque o comportamento mudou **de propósito**, atualize o teste no mesmo PR e explique a mudança na descrição.
 - Eles rodam no banco `testing`, separado do `laravel`, então rodar os testes não apaga os dados usados no navegador.
-- O CI (GitHub Actions) roda o Pint e os testes em todo PR, com PHP 8.5 e MySQL 8.4. Os dois checks são obrigatórios para o merge.
+- O CI (GitHub Actions) roda o Pint, os testes e o build do front em todo PR, com PHP 8.5, MySQL 8.4 e Node 24 (a mesma versão do Sail). Os checks são obrigatórios para o merge.
+- Para instalar um pacote do front, use `sail npm install pacote` e faça commit do `package-lock.json` junto. O CI usa `npm ci`, que falha se o lock não bater com o `package.json`.
 
 ## Como contribuir
 

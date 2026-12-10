@@ -25,9 +25,10 @@ class StudentService
         $student->year = (int) substr($student->year, 2, 4);
 
         // As colunas guardam os IDs; a resposta troca pelo nome. As relações
-        // saem do model para não aparecerem no JSON.
-        $categoryName = $student->studentCategory->category;
-        $branchName = $student->studentBranch->branch;
+        // saem do model para não aparecerem no JSON. Sem o curso ou a
+        // categoria no banco, o nome fica nulo em vez de dar erro 500.
+        $categoryName = $student->studentCategory?->category;
+        $branchName = $student->studentBranch?->branch;
         $student->unsetRelation('studentCategory')->unsetRelation('studentBranch');
         $student->category = $categoryName;
         $student->branch = $branchName;
@@ -57,22 +58,17 @@ class StudentService
     }
 
     /**
-     * N empréstimos do estudante, sendo N o books_issued.
-     *
-     * A consulta pede os mais recentes por created_at, mas essa coluna fica
-     * nula (Logs não grava timestamps). Na prática saem os N primeiros que o
-     * banco devolver, inclusive empréstimos já devolvidos. É um defeito
-     * herdado do legado, mantido de propósito: a consulta é a mesma de antes,
-     * porque trocá-la (por um JOIN, por exemplo) poderia mudar a ordem dos
-     * empates e, com ela, os livros mostrados. O que muda é o título do
-     * livro, que antes custava duas consultas por empréstimo e agora custa
-     * duas no total.
+     * Empréstimos em aberto do estudante, do mais recente para o mais antigo,
+     * limitados ao books_issued. Até a fase A a consulta não filtrava os
+     * devolvidos e ordenava por created_at, que é sempre nulo. Se o exemplar
+     * ou o livro não existir mais, o nome fica nulo.
      */
     private function issuedBooks(int|string $id, int $booksIssued): Collection
     {
         $issuedBooks = Logs::select('book_issue_id', 'issued_at')
             ->where('student_id', '=', $id)
-            ->orderBy('created_at', 'desc')
+            ->where('return_time', '=', 0)
+            ->orderBy('issued_at', 'desc')
             ->take($booksIssued)
             ->get();
 
@@ -86,7 +82,7 @@ class StudentService
             ->pluck('title', 'book_id');
 
         foreach ($issuedBooks as $issuedBook) {
-            $issuedBook->name = $titleByBook[$bookIdByIssue[$issuedBook->book_issue_id]];
+            $issuedBook->name = $titleByBook[$bookIdByIssue[$issuedBook->book_issue_id] ?? null] ?? null;
             $issuedBook->issued_at = date('d-M', $issuedBook->issued_at);
         }
 

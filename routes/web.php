@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Página de exemplo do layout novo (fase B). Sai na fase C.
+Route::view('/ui-exemplo', 'ui-exemplo')->name('ui-exemplo');
+
 // Unauthenticated group
 Route::middleware('guest')->group(function () {
 
@@ -35,7 +38,6 @@ Route::middleware('guest')->group(function () {
 
     // Student Registeration form
     Route::get('/student-registration', [StudentController::class, 'getRegistration'])->name('student-registration');
-
 });
 
 // Busca pública de livros: aberta a visitantes e ao bibliotecário logado
@@ -92,7 +94,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/create', [AccountController::class, 'getCreate'])->name('account-create');
         Route::post('/create', [AccountController::class, 'postCreate'])->name('account-create-post');
     });
-
 });
 
 // Busca de livros, pública (a busca pública /book e a página inicial usam). O termo

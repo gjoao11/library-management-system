@@ -76,6 +76,18 @@ class StudentServiceTest extends TestCase
         $this->assertSame($expected, $names);
     }
 
+    public function test_issued_book_whose_copy_no_longer_exists_has_no_name(): void
+    {
+        // A8: antes era erro 500 ao procurar o título de um exemplar apagado.
+        $student = $this->approvedStudentWithLoans(1);
+        Issue::query()->delete();
+
+        $issued = app(StudentService::class)->show($student->student_id)->issued_books;
+
+        $this->assertCount(1, $issued);
+        $this->assertNull($issued->first()->name);
+    }
+
     public function test_relations_do_not_leak_into_the_json(): void
     {
         $student = Student::factory()->pending()->create([
