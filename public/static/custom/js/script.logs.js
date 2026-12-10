@@ -1,24 +1,3 @@
-function loadResults(){
-    var table = $('#issue-logs-table');
-    var default_tpl = _.template($('#all_logs_display').html());
-
-    ajaxHelper.request({
-        url : config.path.ajax + "/issue-log",
-        loading : table,
-        success : function(data){
-            if($.isEmptyObject(data)){
-                table.html('<tr><td colspan="99">No Logs</td></tr>');
-            } else {
-                table.html('');
-
-                for(var log in data){
-                    table.append(default_tpl(data[log]));
-                }
-            }
-        }
-    });
-}
-
 function issueBook(bookID, studentID, selectedForm){
     ajaxHelper.request({
         type : 'POST',
@@ -72,7 +51,5 @@ $(document).ready(function(){
             returnBook(bookID, selectedForm);
         }
     });
-    
-    loadResults();
 
 });

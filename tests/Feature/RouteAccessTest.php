@@ -70,7 +70,8 @@ class RouteAccessTest extends TestCase
 
     public function test_ajax_request_without_session_gets_401(): void
     {
-        $this->ajax()->get('/issue-log')->assertUnauthorized();
+        // Desde o C9 o GET /issue-log não existe; a busca de estudante da página inicial segue por AJAX.
+        $this->ajax()->get('/student/1')->assertUnauthorized();
     }
 
     public function test_books_json_list_is_gone(): void

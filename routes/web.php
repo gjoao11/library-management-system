@@ -75,9 +75,8 @@ Route::middleware('auth')->group(function () {
     // Render logs panel
     Route::get('/currently-issued', [LogController::class, 'renderLogs'])->name('currently-issued');
 
-    // Main Logs Controlller resource (só as rotas que as telas usam; create,
-    // show, update e destroy nunca tiveram implementação)
-    Route::resource('issue-log', LogController::class)->only(['index', 'store']);
+    // Empréstimo (POST /issue-log); a lista em JSON saiu, /currently-issued monta a tabela.
+    Route::resource('issue-log', LogController::class)->only(['store']);
 
     // Devolução de exemplar via POST (substitui o GET /issue-log/{id}/edit)
     Route::post('/issue-log/{id}/return', [LogController::class, 'returnCopy'])->name('issue-log-return');

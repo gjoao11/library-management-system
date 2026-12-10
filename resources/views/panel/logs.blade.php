@@ -1,43 +1,23 @@
-@extends('layout.index')
-
-@section('custom_top_script')
-@stop
-
-@section('content')
-<div class="content">
-    <div class="module">
-        <div class="module-head">
-            <h3>Currently Issued Logs</h3>
+<x-layouts.panel title="Automated Library Management System">
+    <section class="card card-border bg-base-100">
+        <div class="card-body">
+            <h1 class="card-title">Currently Issued Logs</h1>
         </div>
-        <div class="module-body">
-            <div class="row-fluid">
-                <table class="table table-striped table-bordered table-condensed">
-                    <thead>
-                        <tr>
-                            <th>Log ID</th>
-                            <th>Book Issue ID</th>
-                            <th>Book Name</th>
-                            <th>Student ID</th>
-                            <th>Student Name</th>
-                            <th>Issued On</th>
-                            <th>Return Date</th>                        
-                        </tr>
-                    </thead>
-                    <tbody id="issue-logs-table">
-                        <tr class="text-center">
-                            <td colspan="99">Loading...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-@stop
+    </section>
 
-@section('custom_bottom_script')
-<script type="text/javascript" src="{{ asset('static/custom/js/script.logs.js') }}"></script>
-<script type="text/template" id="all_logs_display">
-    @include('underscore.all_logs_display')
-</script>
-@stop
+    <x-table :headers="['Log ID', 'Book Issue ID', 'Book Name', 'Student ID', 'Student Name', 'Issued On', 'Return Date']" empty="No Logs">
+        @foreach ($logs as $log)
+            <tr>
+                <td>{{ $log['id'] }}</td>
+                <td>{{ $log['book_issue_id'] }}</td>
+                <td>{{ $log['book_name'] }}</td>
+                <td>{{ $log['student_id'] }}</td>
+                <td>{{ $log['student_name'] }}</td>
+                <td>{{ $log['issued_at'] }}</td>
+                <td>{{ $log['return_at'] }}</td>
+            </tr>
+        @endforeach
+    </x-table>
+
+    <x-pagination :paginator="$logs" />
+</x-layouts.panel>
