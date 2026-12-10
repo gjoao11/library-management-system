@@ -9,10 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * Telas de estudantes do painel e do cadastro público: o HTML das telas novas
- * e o que a tela antiga de aprovação precisa para o JavaScript funcionar.
- */
+/** Telas de estudantes: o HTML das telas novas e o que a aprovação antiga precisa para o JavaScript. */
 class StudentPagesTest extends TestCase
 {
     use RefreshDatabase;
@@ -189,15 +186,23 @@ class StudentPagesTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $student = Student::factory()->create(['year' => 2024]);
+        $other = Student::factory()->create(['year' => 2023]);
 
         foreach ([
             'branch[]='.$student->branch, 'category[]='.$student->category, 'year[]=2024', 'page[]=2',
             'branch=999', 'category=abc', 'year=1999', 'branch='.$student->branch.'abc', 'year=2024abc',
+            'branch=0'.$student->branch, 'branch='.$student->branch.'.0', 'category=0'.$student->category,
         ] as $query) {
             $this->get('/registered-students?'.$query)
                 ->assertOk()
                 ->assertSee('<td>'.$student->student_id.'</td>', false)
-                ->assertDontSee(' selected>'.$student->studentBranch->branch.'</option>', false)
+                ->assertSee('<td>'.$other->student_id.'</td>', false)
+                ->assertSee('<option value="0" selected>All Branches</option>', false)
+                ->assertSee('<option value="0" selected>All Categories</option>', false)
+                ->assertSee('<option value="0" selected>All Years</option>', false)
+                ->assertDontSee('<option value="'.$student->branch.'" selected>', false)
+                ->assertDontSee('<option value="'.$student->category.'" selected>', false)
+                ->assertDontSee('<option value="'.$other->category.'" selected>', false)
                 ->assertDontSee('<option value="2024" selected>', false);
         }
     }

@@ -1,5 +1,4 @@
-// Listagem de estudantes com os filtros de curso, categoria e ano, usada na
-// tela de aprovação (script.student-approval.js). A de aprovados saiu no C7.
+// Listagem de estudantes com filtros, usada só na tela de aprovação (script.student-approval.js).
 var studentList = (function(){
 
     // Cada filtro só vai na URL quando não está em "All" (valor 0).

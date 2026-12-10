@@ -69,8 +69,8 @@ class StudentController extends BaseController
 
         // Filtro ausente, "All" (0), inexistente ou que não é texto vale "All", sem filtrar.
         $requested = fn (string $param) => is_string($request->query($param)) ? $request->query($param) : null;
-        $branch = $branches->firstWhere('id', $requested('branch'))?->id;
-        $category = $categories->firstWhere('cat_id', $requested('category'))?->cat_id;
+        $branch = $branches->first(fn ($value) => (string) $value->id === $requested('branch'))?->id;
+        $category = $categories->first(fn ($value) => (string) $value->cat_id === $requested('category'))?->cat_id;
         $year = $years->first(fn ($value) => (string) $value === $requested('year'));
 
         $students = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')
