@@ -50,6 +50,8 @@ class ReferenceListsTest extends TestCase
     #[DataProvider('pagesWithStudentLists')]
     public function test_page_receives_branches_and_student_categories_sorted_by_id(string $uri, bool $signedIn): void
     {
+        // O cadastro de estudante já usa o layout novo, e o job de testes do CI não roda o build do Vite.
+        $this->withoutVite();
         $firstBranch = Branch::factory()->create(['branch' => 'SI']);
         $secondBranch = Branch::factory()->create(['branch' => 'ADS']);
         $firstCategory = StudentCategories::factory()->create(['category' => 'Pos']);

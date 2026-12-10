@@ -83,6 +83,39 @@ class FrontComponentsTest extends TestCase
             ->assertDontSee('value=', false);
     }
 
+    public function test_select_renders_label_and_options_without_a_selected_one(): void
+    {
+        $this->withViewErrors([]);
+
+        $this->blade('<x-select name="branch" label="Branch" :options="[1 => \'SI\', 2 => \'ADS\']" />')
+            ->assertSee('<label class="fieldset-legend" for="branch">Branch</label>', false)
+            ->assertSee('<select id="branch" name="branch" class="select w-full">', false)
+            ->assertSeeInOrder(['<option value="1" >SI</option>', '<option value="2" >ADS</option>'], false)
+            ->assertDontSee('selected', false)
+            ->assertDontSee('aria-invalid', false);
+    }
+
+    public function test_select_marks_the_old_value(): void
+    {
+        $this->withViewErrors([]);
+        $this->flashOldInput(['branch' => '2']);
+
+        $this->blade('<x-select name="branch" label="Branch" :options="[1 => \'SI\', 2 => \'ADS\']" value="1" />')
+            ->assertSee('<option value="2" selected>ADS</option>', false)
+            ->assertSee('<option value="1" >SI</option>', false);
+    }
+
+    public function test_select_shows_the_validation_error(): void
+    {
+        $this->withViewErrors(['branch' => 'The branch field is required.']);
+
+        $this->blade('<x-select name="branch" label="Branch" :options="[1 => \'SI\']" />')
+            ->assertSee('select-error', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('aria-describedby="branch-error"', false)
+            ->assertSee('<p id="branch-error" class="text-error">The branch field is required.</p>', false);
+    }
+
     public function test_button_is_a_primary_submit_by_default(): void
     {
         $this->blade('<x-button>Save</x-button>')

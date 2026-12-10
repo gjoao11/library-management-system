@@ -14,8 +14,8 @@ class FrontendLibrariesTest extends TestCase
     {
         return [
             'layout do painel' => ['/', true],
-            // O login (C1) já usa o layout novo; o cadastro de estudante segue no antigo.
-            'layout das contas' => ['/student-registration', false],
+            // O login e o cadastro de estudante já usam o layout novo; a busca pública segue no antigo.
+            'layout das contas' => ['/book', false],
         ];
     }
 
