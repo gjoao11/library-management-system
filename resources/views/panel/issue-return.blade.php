@@ -60,7 +60,4 @@
 
 @section('custom_bottom_script')
 <script type="text/javascript" src="{{ asset('static/custom/js/script.logs.js') }}"></script>
-<script type="text/template" id="all_logs_display">
-    @include('underscore.all_logs_display')
-</script>
 @stop
