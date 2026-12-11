@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCopy;
 use App\Models\Books;
 use App\Models\Branch;
-use App\Models\BookCopy;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;

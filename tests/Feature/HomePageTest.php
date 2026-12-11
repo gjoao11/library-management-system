@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCopy;
 use App\Models\Books;
 use App\Models\Categories;
-use App\Models\BookCopy;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

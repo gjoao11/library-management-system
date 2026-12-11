@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Models;
 
+use App\Models\BookCopy;
 use App\Models\Books;
 use App\Models\Categories;
-use App\Models\BookCopy;
 use App\Models\Logs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
