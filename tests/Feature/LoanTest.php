@@ -6,7 +6,7 @@ use App\Models\Books;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -626,7 +626,7 @@ class LoanTest extends TestCase
             'rejectedStudent' => [$copy->issue_id, $this->student(['approved' => 0, 'rejected' => 1])->student_id],
             'studentWithoutCategory' => [$copy->issue_id, $this->student(['category' => 999])->student_id],
             'studentAtTheLimit' => [$copy->issue_id, $this->student([
-                'category' => StudentCategories::factory()->create(['max_allowed' => 2])->cat_id,
+                'category' => StudentCategory::factory()->create(['max_allowed' => 2])->cat_id,
                 'books_issued' => 2,
             ])->student_id],
             'unknownCopy' => [999, $this->student()->student_id],

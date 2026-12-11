@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Issue;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -54,7 +54,7 @@ class BusinessMessagesWithoutDebugTest extends TestCase
     public function test_loan_beyond_limit_keeps_the_message(): void
     {
         $this->actingAsLibrarian();
-        $category = StudentCategories::factory()->create(['max_allowed' => 2]);
+        $category = StudentCategory::factory()->create(['max_allowed' => 2]);
         $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2, 'branch' => 0]);
         $copy = Issue::factory()->create();
 

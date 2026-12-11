@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Branch;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,7 +22,7 @@ class StudentFactory extends Factory
             'last_name' => fake()->regexify('[A-Z][a-z]{4,8}'),
             'approved' => 1,
             'rejected' => 0,
-            'category' => StudentCategories::factory(),
+            'category' => StudentCategory::factory(),
             'roll_num' => (string) fake()->unique()->numberBetween(1000, 9999),
             'branch' => Branch::factory(),
             'year' => 2024,

@@ -34,7 +34,7 @@ class Student extends Model
 
     public function studentCategory(): BelongsTo
     {
-        return $this->belongsTo(StudentCategories::class, 'category', 'cat_id');
+        return $this->belongsTo(StudentCategory::class, 'category', 'cat_id');
     }
 
     /**

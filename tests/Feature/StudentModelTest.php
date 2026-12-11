@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,7 +36,7 @@ class StudentModelTest extends TestCase
     public function test_student_belongs_to_branch_and_category(): void
     {
         $branch = Branch::factory()->create(['branch' => 'SI']);
-        $category = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $category = StudentCategory::factory()->create(['category' => 'Graduacao']);
         $student = Student::factory()->create(['branch' => $branch->id, 'category' => $category->cat_id]);
 
         $this->assertTrue($student->studentBranch->is($branch));
@@ -48,7 +48,7 @@ class StudentModelTest extends TestCase
         // O front lê "branch" e "category" como IDs no JSON das listagens. Uma
         // relação carregada com o mesmo nome sobrescreveria essas chaves.
         $branch = Branch::factory()->create();
-        $category = StudentCategories::factory()->create();
+        $category = StudentCategory::factory()->create();
         $created = Student::factory()->create(['branch' => $branch->id, 'category' => $category->cat_id]);
 
         $json = Student::with('studentBranch', 'studentCategory')->find($created->student_id)->toArray();

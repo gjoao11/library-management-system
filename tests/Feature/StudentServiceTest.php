@@ -7,7 +7,7 @@ use App\Models\Branch;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use App\Services\StudentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -92,7 +92,7 @@ class StudentServiceTest extends TestCase
     {
         $student = Student::factory()->pending()->create([
             'branch' => Branch::factory()->create(['branch' => 'SI'])->id,
-            'category' => StudentCategories::factory()->create(['category' => 'Docente'])->cat_id,
+            'category' => StudentCategory::factory()->create(['category' => 'Docente'])->cat_id,
         ]);
 
         $json = app(StudentService::class)->show($student->student_id)->toArray();

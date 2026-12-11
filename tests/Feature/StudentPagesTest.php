@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -20,7 +20,7 @@ class StudentPagesTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create(['branch' => 'SI']);
-        $category = StudentCategories::factory()->create(['category' => 'Docente']);
+        $category = StudentCategory::factory()->create(['category' => 'Docente']);
 
         $this->get('/students-for-approval')
             ->assertOk()
@@ -92,7 +92,7 @@ class StudentPagesTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create();
-        $category = StudentCategories::factory()->create();
+        $category = StudentCategory::factory()->create();
         $wanted = Student::factory()->pending()->create(['branch' => $branch->id, 'category' => $category->cat_id, 'year' => 2023, 'first_name' => 'Procurada']);
         Student::factory()->pending()->create(['branch' => $branch->id, 'category' => $category->cat_id, 'year' => 2024, 'first_name' => 'Outroano']);
         Student::factory()->pending()->create(['branch' => $branch->id, 'year' => 2023, 'first_name' => 'Outracategoria']);
@@ -197,7 +197,7 @@ class StudentPagesTest extends TestCase
         $this->actingAsLibrarian();
         $student = Student::factory()->pending()->create(['roll_num' => '77', 'year' => 2025]);
         Branch::whereKey($student->branch)->delete();
-        StudentCategories::whereKey($student->category)->delete();
+        StudentCategory::whereKey($student->category)->delete();
 
         $this->get('/students-for-approval')
             ->assertOk()
@@ -316,7 +316,7 @@ class StudentPagesTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create(['branch' => 'SI']);
-        $category = StudentCategories::factory()->create(['category' => 'Docente']);
+        $category = StudentCategory::factory()->create(['category' => 'Docente']);
 
         $this->get('/registered-students')
             ->assertOk()
@@ -363,7 +363,7 @@ class StudentPagesTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $category = StudentCategories::factory()->create();
+        $category = StudentCategory::factory()->create();
         $wanted = Student::factory()->create(['category' => $category->cat_id, 'year' => 2023, 'first_name' => 'Procurada']);
         Student::factory()->create(['category' => $category->cat_id, 'year' => 2024, 'first_name' => 'Outroano']);
         Student::factory()->create(['year' => 2023, 'first_name' => 'Outracategoria']);
@@ -468,7 +468,7 @@ class StudentPagesTest extends TestCase
         $this->actingAsLibrarian();
         $student = Student::factory()->create(['roll_num' => '77', 'year' => 2025]);
         Branch::whereKey($student->branch)->delete();
-        StudentCategories::whereKey($student->category)->delete();
+        StudentCategory::whereKey($student->category)->delete();
 
         $this->get('/registered-students')
             ->assertOk()
@@ -502,7 +502,7 @@ class StudentPagesTest extends TestCase
     {
         $this->withoutVite();
         $branch = Branch::factory()->create(['branch' => 'SI']);
-        $category = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $category = StudentCategory::factory()->create(['category' => 'Graduacao']);
 
         $this->get('/student-registration')
             ->assertOk()
@@ -530,7 +530,7 @@ class StudentPagesTest extends TestCase
     {
         $this->withoutVite();
         $branch = Branch::factory()->create();
-        $category = StudentCategories::factory()->create();
+        $category = StudentCategory::factory()->create();
 
         $this->followingRedirects()
             ->post('/student-registration', [
@@ -571,7 +571,7 @@ class StudentPagesTest extends TestCase
     {
         $this->withoutVite();
         Branch::factory()->count(2)->create();
-        StudentCategories::factory()->count(2)->create();
+        StudentCategory::factory()->count(2)->create();
 
         $this->get('/student-registration')
             ->assertOk()
@@ -585,7 +585,7 @@ class StudentPagesTest extends TestCase
         // Mudança de propósito (M1): antes os dois selects voltavam para a primeira opção.
         $this->withoutVite();
         $branches = Branch::factory()->count(3)->create();
-        $categories = StudentCategories::factory()->count(3)->create();
+        $categories = StudentCategory::factory()->count(3)->create();
 
         $html = $this->followingRedirects()
             ->post('/student-registration', [

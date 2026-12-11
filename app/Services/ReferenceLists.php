@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Branch;
 use App\Models\Categories;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as BaseCollection;
 
@@ -23,7 +23,7 @@ class ReferenceLists
 
     public function studentCategories(): Collection
     {
-        return StudentCategories::orderBy('cat_id')->get();
+        return StudentCategory::orderBy('cat_id')->get();
     }
 
     /**

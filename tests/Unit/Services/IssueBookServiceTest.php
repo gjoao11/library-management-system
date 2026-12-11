@@ -7,7 +7,7 @@ use App\Exceptions\DomainNotFoundException;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use App\Services\IssueBookService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -70,7 +70,7 @@ class IssueBookServiceTest extends TestCase
     {
         // A9: antes o firstOrFail lançava a ModelNotFoundException do Laravel.
         $student = Student::factory()->create();
-        StudentCategories::whereKey($student->category)->delete();
+        StudentCategory::whereKey($student->category)->delete();
         $copy = Issue::factory()->create();
 
         $this->expectException(DomainNotFoundException::class);
@@ -81,7 +81,7 @@ class IssueBookServiceTest extends TestCase
 
     public function test_throws_when_student_reached_category_limit(): void
     {
-        $category = StudentCategories::factory()->create(['max_allowed' => 2]);
+        $category = StudentCategory::factory()->create(['max_allowed' => 2]);
         $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2]);
         $copy = Issue::factory()->create();
 
