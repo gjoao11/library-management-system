@@ -96,7 +96,7 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-// Busca de livros, pública (a busca pública /book e a página inicial usam). O termo
+// Busca de livros, pública (só a página inicial usa; a busca pública /book não). O termo
 // pode ter "/" (por exemplo "Entrada/Saída"), por isso aceita qualquer texto. Fica
 // por último para não engolir GET /books/{id}/edit.
 Route::get('/books/{book}', [BooksController::class, 'show'])->where('book', '.+')->name('books.show');

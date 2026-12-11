@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Categories;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Pagination\LengthAwarePaginator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -36,6 +37,8 @@ class ReferenceListsTest extends TestCase
     #[DataProvider('pagesWithBookCategories')]
     public function test_page_receives_book_categories_sorted_by_name(string $uri, bool $signedIn): void
     {
+        // A busca pública já usa o layout novo, e o job de testes do CI não roda o build do Vite.
+        $this->withoutVite();
         Categories::factory()->create(['category' => 'Romance']);
         Categories::factory()->create(['category' => 'Computacao']);
         if ($signedIn) {
@@ -71,7 +74,13 @@ class ReferenceListsTest extends TestCase
         Categories::factory()->create(['category' => 'Computacao']);
         $fromController = collect([['id' => 99, 'category' => 'Do controller']]);
 
-        $html = view('public.book-search', ['categories_list' => $fromController])->render();
+        // Desde o C4 a busca pública mostra o nome da categoria só nos resultados.
+        $this->withoutVite();
+        $books = new LengthAwarePaginator([(object) [
+            'book_id' => 1, 'title' => 'Iracema', 'author' => 'Alencar', 'description' => '', 'category_id' => 99, 'availability' => true,
+        ]], 1, 20);
+
+        $html = view('public.book-search', ['categories_list' => $fromController, 'books' => $books, 'search' => 'Iracema'])->render();
 
         $this->assertStringContainsString('Do controller', $html);
         $this->assertStringNotContainsString('Computacao', $html);

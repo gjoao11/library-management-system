@@ -6,6 +6,7 @@ use App\Http\Requests\StoreBookRequest;
 use App\Models\Books;
 use App\Services\AddBookService;
 use App\Services\CopyDetailsService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class BooksController extends BaseController
@@ -53,8 +54,17 @@ class BooksController extends BaseController
         return view('panel.allbook');
     }
 
-    public function searchBook()
+    public function searchBook(Request $request)
     {
-        return view('public.book-search');
+        // Busca vazia, só com espaços (o TrimStrings apara) ou que não é texto só mostra o formulário.
+        $search = is_string($request->query('search')) ? $request->query('search') : '';
+        $books = $search === '' ? null : Books::select('book_id', 'title', 'author', 'description', 'category_id')
+            ->search($search)
+            ->withExists(['copies as availability' => fn ($query) => $query->where('available_status', 1)])
+            ->orderBy('book_id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('public.book-search', ['books' => $books, 'search' => $search]);
     }
 }
