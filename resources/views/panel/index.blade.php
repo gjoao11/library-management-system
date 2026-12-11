@@ -113,7 +113,4 @@
 <script type="text/template" id="search_student">
     @include('underscore.search_student')
 </script>
-<script type="text/template" id="approvalstudents_show">
-    @include('underscore.approvalstudents_show')
-</script>
 @stop

@@ -5,6 +5,7 @@
     $classes = ['btn', match ($variant) {
         'primary' => 'btn-primary',
         'neutral' => 'btn-neutral',
+        'success' => 'btn-success',
         'error' => 'btn-error',
         'ghost' => 'btn-ghost',
         default => null,
