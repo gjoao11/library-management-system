@@ -72,7 +72,7 @@ class LogController extends BaseController
             ->keyBy('book_id');
 
         // O return_at sai do timestamp, não do texto (no legado, "27-Nov" + 14 dias dava sempre 15-Jan).
-        $logs->through(function (Logs $log) use ($books) {
+        $logs->through(function (Loan $log) use ($books) {
             $issued_timestamp = (int) $log->issued_at;
 
             return [

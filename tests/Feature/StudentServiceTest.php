@@ -65,7 +65,7 @@ class StudentServiceTest extends TestCase
     {
         $student = $this->approvedStudentWithLoans(3);
         $expected = Loan::where('student_id', $student->student_id)->get()
-            ->mapWithKeys(fn (Logs $log) => [
+            ->mapWithKeys(fn (Loan $log) => [
                 $log->book_issue_id => Books::find(Issue::find($log->book_issue_id)->book_id)->title,
             ])->all();
 

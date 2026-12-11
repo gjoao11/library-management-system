@@ -44,7 +44,7 @@ class IssueBookService
             }
 
             // Emprestar: criar log, mudar disponibilidade e incrementar contador
-            $log = new Logs;
+            $log = new Loan;
 
             $log->book_issue_id = $issueId;
             $log->student_id = $studentId;
