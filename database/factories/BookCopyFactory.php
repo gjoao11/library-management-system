@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Books;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  *
  * @extends Factory<Issue>
  */
-class IssueFactory extends Factory
+class BookCopyFactory extends Factory
 {
     public function definition(): array
     {

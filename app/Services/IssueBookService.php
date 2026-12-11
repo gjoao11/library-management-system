@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
@@ -35,7 +35,7 @@ class IssueBookService
             }
 
             // Guard: exemplar existe e está disponível
-            $copy = Issue::lockForUpdate()->find($issueId);
+            $copy = BookCopy::lockForUpdate()->find($issueId);
             if (! $copy) {
                 throw new DomainNotFoundException('Invalid Book Issue ID');
             }
@@ -84,7 +84,7 @@ class IssueBookService
                 $student->save();
             }
 
-            $copy = Issue::lockForUpdate()->find($log->book_issue_id);
+            $copy = BookCopy::lockForUpdate()->find($log->book_issue_id);
             if ($copy) {
                 $copy->available_status = 1;
                 $copy->save();

@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\Books;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\Logs;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Collection;
@@ -76,7 +76,7 @@ class StudentService
             return $issuedBooks;
         }
 
-        $bookIdByIssue = Issue::whereIn('issue_id', $issuedBooks->pluck('book_issue_id'))
+        $bookIdByIssue = BookCopy::whereIn('issue_id', $issuedBooks->pluck('book_issue_id'))
             ->pluck('book_id', 'issue_id');
         $titleByBook = Books::whereIn('book_id', $bookIdByIssue->values())
             ->pluck('title', 'book_id');

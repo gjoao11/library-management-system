@@ -6,7 +6,7 @@ use App\Exceptions\DomainNotFoundException;
 use App\Models\Books;
 use App\Models\Branch;
 use App\Models\Categories;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
@@ -22,7 +22,7 @@ class CopyDetailsServiceTest extends TestCase
     {
         $category = Categories::factory()->create(['category' => 'Computacao']);
         $book = Books::factory()->create(['category_id' => $category->id]);
-        $copy = Issue::factory()->create(['book_id' => $book->book_id]);
+        $copy = BookCopy::factory()->create(['book_id' => $book->book_id]);
 
         $details = (new CopyDetailsService)->show($copy->issue_id);
 
@@ -60,7 +60,7 @@ class CopyDetailsServiceTest extends TestCase
 
     public function test_returned_loans_are_ignored(): void
     {
-        $copy = Issue::factory()->unavailable()->create();
+        $copy = BookCopy::factory()->unavailable()->create();
         Logs::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
         $current = Logs::factory()->create(['book_issue_id' => $copy->issue_id]);
 
@@ -72,7 +72,7 @@ class CopyDetailsServiceTest extends TestCase
     public function test_lent_copy_without_open_loan_has_no_student(): void
     {
         // Dado inconsistente: no legado a resposta era 500 (variável indefinida).
-        $copy = Issue::factory()->unavailable()->create();
+        $copy = BookCopy::factory()->unavailable()->create();
 
         $details = (new CopyDetailsService)->show($copy->issue_id);
 

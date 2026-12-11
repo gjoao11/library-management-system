@@ -4,7 +4,7 @@ namespace Tests\Unit\Services;
 
 use App\Models\Books;
 use App\Models\Categories;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\User;
 use App\Services\AddBookService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +39,7 @@ class AddBookServiceTest extends TestCase
             'category_id' => $data['category'],
             'added_by' => $user->id,
         ]);
-        $copies = Issue::where('book_id', $book->book_id)->get();
+        $copies = BookCopy::where('book_id', $book->book_id)->get();
         $this->assertCount(3, $copies);
         $this->assertSame([1], $copies->pluck('available_status')->unique()->values()->all());
         $this->assertSame([$user->id], $copies->pluck('added_by')->unique()->values()->all());
@@ -52,13 +52,13 @@ class AddBookServiceTest extends TestCase
         $book = (new AddBookService)->add($this->bookData(['number' => 0]), $user->id);
 
         $this->assertDatabaseHas('books', ['book_id' => $book->book_id]);
-        $this->assertSame(0, Issue::count());
+        $this->assertSame(0, BookCopy::count());
     }
 
     public function test_nothing_is_saved_when_a_copy_insert_fails(): void
     {
         $user = User::factory()->create();
-        Issue::creating(fn () => throw new \RuntimeException('falha no exemplar'));
+        BookCopy::creating(fn () => throw new \RuntimeException('falha no exemplar'));
 
         try {
             (new AddBookService)->add($this->bookData(), $user->id);
@@ -68,6 +68,6 @@ class AddBookServiceTest extends TestCase
         }
 
         $this->assertSame(0, Books::count());
-        $this->assertSame(0, Issue::count());
+        $this->assertSame(0, BookCopy::count());
     }
 }

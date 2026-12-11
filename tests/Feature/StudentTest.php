@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Books;
 use App\Models\Branch;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
@@ -162,7 +162,7 @@ class StudentTest extends TestCase
         $student = $this->studentWithoutBranch(['books_issued' => 1]);
         $book = Books::factory()->create(['title' => 'Dom Casmurro']);
         $log = Logs::factory()->create([
-            'book_issue_id' => Issue::factory()->unavailable()->create(['book_id' => $book->book_id])->issue_id,
+            'book_issue_id' => BookCopy::factory()->unavailable()->create(['book_id' => $book->book_id])->issue_id,
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
         ]);

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use App\Models\User;
@@ -44,7 +44,7 @@ class BusinessMessagesWithoutDebugTest extends TestCase
     public function test_unknown_student_keeps_the_message(): void
     {
         $this->actingAsLibrarian();
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->issue($copy->issue_id, 999)
             ->assertRedirect('/issue-return')
@@ -56,7 +56,7 @@ class BusinessMessagesWithoutDebugTest extends TestCase
         $this->actingAsLibrarian();
         $category = StudentCategories::factory()->create(['max_allowed' => 2]);
         $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2, 'branch' => 0]);
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->issue($copy->issue_id, $student->student_id)
             ->assertRedirect('/issue-return')
