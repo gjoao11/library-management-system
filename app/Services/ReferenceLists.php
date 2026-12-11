@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Branch;
 use App\Models\BookCategory;
+use App\Models\Branch;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Database\Eloquent\Collection;

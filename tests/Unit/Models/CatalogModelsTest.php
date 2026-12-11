@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Models;
 
-use App\Models\Books;
 use App\Models\BookCategory;
+use App\Models\Books;
 use App\Models\Issue;
 use App\Models\Logs;
 use Illuminate\Foundation\Testing\RefreshDatabase;

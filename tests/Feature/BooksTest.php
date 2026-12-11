@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCategory;
 use App\Models\Books;
 use App\Models\Branch;
-use App\Models\BookCategory;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
@@ -443,7 +443,7 @@ class BooksTest extends TestCase
             'roll_num' => '1001',
             'year' => 2024,
             'branch' => Branch::factory()->create(['id' => 1, 'branch' => 'ADS'])->id,
-            'category' => StudentBookCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
+            'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
 

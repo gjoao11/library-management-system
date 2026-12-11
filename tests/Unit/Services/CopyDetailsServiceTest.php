@@ -3,9 +3,9 @@
 namespace Tests\Unit\Services;
 
 use App\Exceptions\DomainNotFoundException;
+use App\Models\BookCategory;
 use App\Models\Books;
 use App\Models\Branch;
-use App\Models\BookCategory;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
@@ -41,7 +41,7 @@ class CopyDetailsServiceTest extends TestCase
             'roll_num' => '1001',
             'year' => 2024,
             'branch' => Branch::factory()->create(['branch' => 'ADS'])->id,
-            'category' => StudentBookCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
+            'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
 
