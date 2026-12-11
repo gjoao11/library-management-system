@@ -1,62 +1,38 @@
-@extends('layout.index')
+<x-layouts.panel title="Automated Library Management System">
+    <section class="card card-border bg-base-100 max-w-2xl">
+        <form class="card-body" action="{{ route('books.store') }}" method="POST">
+            @csrf
+            <h1 class="card-title">Add Books</h1>
 
-@section('content')
-<div class="content">
-    <div class="module">
-        <div class="module-head">
-            <h3>Add Books</h3>
-        </div>
-        <div class="module-body">
-            <form class="form-horizontal row-fluid">
-                <div class="control-group">
-                    <label class="control-label">Title Of Book</label>
-                    <div class="controls">
-                        <input type="text" data-form-field="title" placeholder="Enter the title of the book here..." class="span8">
-                    </div>
-                </div>
+            {{-- Só aparece se o POST chegar sem nenhum campo do livro (requisição forjada). --}}
+            @error('book')
+                <x-alert type="error">{{ $message }}</x-alert>
+            @enderror
 
-                <div class="control-group">
-                    <label class="control-label">Author Name</label>
-                    <div class="controls">
-                        <input type="text" data-form-field="author" placeholder="Enter the name of author for the book here..." class="span8">
-                    </div>
-                </div>
+            <x-field name="book[title]" label="Title Of Book" placeholder="Enter the title of the book here..." />
+            <x-field name="book[author]" label="Author Name" placeholder="Enter the name of author for the book here..." />
 
-                <div class="control-group">
-                    <label class="control-label" for="basicinput">Description of Book</label>
-                    <div class="controls">
-                        <textarea class="span8" data-form-field="description" rows="5" placeholder="Enter few lines about the book here"></textarea>
-                    </div>
-                </div>
+            <div class="fieldset">
+                <label class="fieldset-legend" for="book-description">Description of Book</label>
+                <textarea
+                    id="book-description"
+                    name="book[description]"
+                    rows="5"
+                    placeholder="Enter few lines about the book here"
+                    @class(['textarea w-full', 'textarea-error' => $errors->has('book.description')])
+                    @error('book.description') aria-invalid="true" aria-describedby="book-description-error" @enderror
+                >{{ old('book.description') }}</textarea>
+                @error('book.description')
+                    <p id="book-description-error" class="text-error">{{ $message }}</p>
+                @enderror
+            </div>
 
-                <div class="control-group">
-                    <label class="control-label" for="basicinput">Category</label>
-                    <div class="controls">
-                        <select tabindex="1" data-form-field="category" data-placeholder="Select category.." class="span8">
-                            @foreach($categories_list as $category)
-                                <option value="{{ $category->id }}">{{ $category->category }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
+            <x-select name="book[category]" label="Category" :options="$categories_list->pluck('category', 'id')" />
+            <x-field name="book[number]" label="Number of issues" type="number" min="1" placeholder="How many issues are there?" />
 
-                <div class="control-group">
-                    <label class="control-label">Number of issues</label>
-                    <div class="controls">
-                        <input type="number" min="1" data-form-field="number" placeholder="How many issues are there?" class="span8">
-                    </div>
-                </div>
-                <div class="control-group">
-                    <div class="controls">
-                        <button type="button" class="btn btn-inverse" id="addbooks">Add Books</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>    
-</div>
-@stop
-
-@section('custom_bottom_script')
-<script type="text/javascript" src="{{ asset('static/custom/js/script.addbook.js') }}"></script>
-@stop
+            <div class="card-actions mt-2">
+                <x-button>Add Books</x-button>
+            </div>
+        </form>
+    </section>
+</x-layouts.panel>
