@@ -12,9 +12,9 @@ Este repositório é um fork de [prabhakar267/library-management-system](https:/
 | Ambiente | instalação manual (XAMPP, mcrypt) | Docker (Laravel Sail) |
 | Testes | nenhum | testes de caracterização + CI |
 
-No front-end, o jQuery foi atualizado do 1.9.1 para o 3.8.0 e o Underscore.js do 1.8.3 para o 1.13.8, e o jQuery UI, que nenhuma tela usava, foi removido. O Bootstrap 2.2.2 continua, e o visual e o comportamento das telas permanecem os mesmos. Os detalhes estão em [`docs/mudancas-bibliotecas.md`](docs/mudancas-bibliotecas.md).
+No front-end, o jQuery foi primeiro atualizado do 1.9.1 para o 3.8.0 e o Underscore.js do 1.8.3 para o 1.13.8, e o jQuery UI, que nenhuma tela usava, foi removido ([`docs/mudancas-bibliotecas.md`](docs/mudancas-bibliotecas.md)). Depois, na fase C do [`docs/plano-evolucao.md`](docs/plano-evolucao.md), as telas foram refeitas, e o front antigo (jQuery, Underscore, Bootstrap 2.2.2 e Font Awesome 3) saiu do projeto.
 
-As telas novas (fase C do [`docs/plano-evolucao.md`](docs/plano-evolucao.md)) usam outro layout, `x-layouts.app`, com Tailwind CSS 4, DaisyUI, Alpine.js e ícones Lucide, gerados pelo Vite. As telas antigas não carregam esses arquivos, porque DaisyUI e Bootstrap usam as mesmas classes.
+Todas as telas usam o layout `x-layouts.app`, com Tailwind CSS 4, DaisyUI, Alpine.js e ícones Lucide, gerados pelo Vite. O padrão está em [`docs/front-novo.md`](docs/front-novo.md).
 
 ## Pré-requisitos
 
@@ -69,7 +69,7 @@ PHP e Composer locais **não** são necessários: tudo roda em contêineres.
    ./vendor/bin/sail npm run build
    ```
 
-   Sem o build, as telas do layout novo dão erro (`Vite manifest not found`). As telas antigas funcionam sem ele.
+   Sem o build, as telas dão erro (`Vite manifest not found`).
 
 6. Abrir http://localhost:8080 e entrar com `bibliotecario` / `DemoBiblioteca123`.
 
@@ -101,7 +101,7 @@ abbr -a sail vendor/bin/sail                                          # fish
 | `sail artisan ...` | Comandos do Artisan |
 | `sail composer ...` | Composer dentro do contêiner |
 | `sail npm ci` | Instalar as dependências do front a partir do `package-lock.json` |
-| `sail npm run dev` | Servidor do Vite com recarga automática, para mexer nas telas novas (porta 5173) |
+| `sail npm run dev` | Servidor do Vite com recarga automática, para mexer nas telas (porta 5173) |
 | `sail npm run build` | Gerar o build do front em `public/build` |
 | `sail artisan migrate:fresh --seed` | Recriar o banco com os dados de demonstração (**apaga tudo**) |
 | `sail artisan app:make-admin {username}` | Dar o papel de administrador a uma conta (`--revoke` tira) |
@@ -169,4 +169,4 @@ Capturas de tela da versão original (2015) estão em [`meta/`](meta/README.md).
 
 ## Licença e créditos
 
-Sistema original de [Prabhakar Gupta](https://github.com/prabhakar267), sob a [licença MIT](LICENSE). O front-end usa o template [Edmin](http://egrappler.com/responsive-bootstrap-admin-template-edmin/), baseado em Bootstrap 2.2.2.
+Sistema original de [Prabhakar Gupta](https://github.com/prabhakar267), sob a [licença MIT](LICENSE). O front-end original usava o template [Edmin](http://egrappler.com/responsive-bootstrap-admin-template-edmin/), baseado em Bootstrap 2.2.2, que saiu na fase C.

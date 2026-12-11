@@ -1,1 +1,0 @@
-@yield('custom_bottom_script')
