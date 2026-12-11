@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Categories;
 use App\Models\Issue;
 use App\Models\Student;
@@ -91,7 +91,7 @@ class HomePageTest extends TestCase
     {
         // Vale a ordem fixa book, issue, student, não a ordem dos parâmetros na URL.
         $this->actingAsLibrarian();
-        Books::factory()->create(['title' => 'Iracema']);
+        Book::factory()->create(['title' => 'Iracema']);
 
         $this->get('/?student=abc&book=Iracema')
             ->assertOk()
@@ -117,7 +117,7 @@ class HomePageTest extends TestCase
     {
         // Como a busca vazia do script antigo, não busca nada; uma lista forjada não dá 500.
         $this->actingAsLibrarian();
-        Books::factory()->create(['title' => 'Iracema']);
+        Book::factory()->create(['title' => 'Iracema']);
         Issue::factory()->create(['issue_id' => 7]);
         Student::factory()->create(['student_id' => 7, 'branch' => 0]);
 
@@ -135,7 +135,7 @@ class HomePageTest extends TestCase
     {
         $this->actingAsLibrarian();
         $category = Categories::factory()->create(['category' => 'Romance']);
-        $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
+        $book = Book::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
         Issue::factory()->create(['book_id' => $book->book_id]);
 
         $this->get('/?book=Iracema')
@@ -159,7 +159,7 @@ class HomePageTest extends TestCase
     public function test_book_search_is_paginated_keeping_the_term(): void
     {
         $this->actingAsLibrarian();
-        $books = Books::factory()->count(21)->create(['title' => 'Iracema']);
+        $books = Book::factory()->count(21)->create(['title' => 'Iracema']);
 
         $this->get('/?book=Iracema')
             ->assertOk()
@@ -185,10 +185,10 @@ class HomePageTest extends TestCase
             return count(DB::getQueryLog());
         };
 
-        Issue::factory()->create(['book_id' => Books::factory()->create(['title' => 'Iracema', 'category_id' => $category->id])->book_id]);
+        Issue::factory()->create(['book_id' => Book::factory()->create(['title' => 'Iracema', 'category_id' => $category->id])->book_id]);
         $withOne = $queries();
 
-        Books::factory()->count(4)->create(['title' => 'Iracema', 'category_id' => $category->id])
+        Book::factory()->count(4)->create(['title' => 'Iracema', 'category_id' => $category->id])
             ->each(fn ($book) => Issue::factory()->create(['book_id' => $book->book_id]));
 
         $this->assertSame($withOne, $queries());
@@ -211,7 +211,7 @@ class HomePageTest extends TestCase
     public function test_copy_search_with_malformed_id_shows_the_message_without_finding_copy_7(string $id): void
     {
         $this->actingAsLibrarian();
-        Issue::factory()->create(['issue_id' => 7, 'book_id' => Books::factory()->create(['title' => 'Iracema'])->book_id]);
+        Issue::factory()->create(['issue_id' => 7, 'book_id' => Book::factory()->create(['title' => 'Iracema'])->book_id]);
 
         $this->get('/?issue='.rawurlencode($id))
             ->assertOk()
@@ -238,7 +238,7 @@ class HomePageTest extends TestCase
     {
         // Como a rota antiga ([0-9]+) e o ctype_digit do C8: "007" continua achando o 7.
         $this->actingAsLibrarian();
-        Issue::factory()->create(['issue_id' => 7, 'book_id' => Books::factory()->create(['title' => 'Iracema'])->book_id]);
+        Issue::factory()->create(['issue_id' => 7, 'book_id' => Book::factory()->create(['title' => 'Iracema'])->book_id]);
         Student::factory()->create(['student_id' => 7, 'branch' => 0, 'first_name' => 'Moacir']);
 
         $this->get('/?issue=007')->assertOk()->assertSee('<dd>Iracema</dd>', false);
@@ -249,7 +249,7 @@ class HomePageTest extends TestCase
     {
         $this->actingAsLibrarian();
         $copy = Issue::factory()->create();
-        Books::whereKey($copy->book_id)->delete();
+        Book::whereKey($copy->book_id)->delete();
 
         $this->get("/?issue={$copy->issue_id}")
             ->assertOk()

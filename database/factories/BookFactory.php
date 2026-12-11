@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Categories;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * Título do acervo (tabela books). Os exemplares ficam em book_issue
  * (ver IssueFactory).
  *
- * @extends Factory<Books>
+ * @extends Factory<Book>
  */
-class BooksFactory extends Factory
+class BookFactory extends Factory
 {
     public function definition(): array
     {

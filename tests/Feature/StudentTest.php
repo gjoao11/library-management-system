@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Branch;
 use App\Models\Issue;
 use App\Models\Logs;
@@ -160,7 +160,7 @@ class StudentTest extends TestCase
     {
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['books_issued' => 1]);
-        $book = Books::factory()->create(['title' => 'Dom Casmurro']);
+        $book = Book::factory()->create(['title' => 'Dom Casmurro']);
         $log = Logs::factory()->create([
             'book_issue_id' => Issue::factory()->unavailable()->create(['book_id' => $book->book_id])->issue_id,
             'student_id' => $student->student_id,

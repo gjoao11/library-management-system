@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Exceptions\DomainNotFoundException;
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Branch;
 use App\Models\Categories;
 use App\Models\Issue;
@@ -21,7 +21,7 @@ class CopyDetailsServiceTest extends TestCase
     public function test_available_copy_has_book_details_and_no_student(): void
     {
         $category = Categories::factory()->create(['category' => 'Computacao']);
-        $book = Books::factory()->create(['category_id' => $category->id]);
+        $book = Book::factory()->create(['category_id' => $category->id]);
         $copy = Issue::factory()->create(['book_id' => $book->book_id]);
 
         $details = (new CopyDetailsService)->show($copy->issue_id);

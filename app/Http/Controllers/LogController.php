@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Logs;
 use App\Services\IssueBookService;
 use Illuminate\Http\RedirectResponse;
@@ -67,7 +67,7 @@ class LogController extends BaseController
             ->paginate(20)
             ->withQueryString();
 
-        $books = Books::whereIn('book_id', $logs->pluck('issue.book_id')->filter()->unique())
+        $books = Book::whereIn('book_id', $logs->pluck('issue.book_id')->filter()->unique())
             ->get()
             ->keyBy('book_id');
 

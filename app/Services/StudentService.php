@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
@@ -78,7 +78,7 @@ class StudentService
 
         $bookIdByIssue = Issue::whereIn('issue_id', $issuedBooks->pluck('book_issue_id'))
             ->pluck('book_id', 'issue_id');
-        $titleByBook = Books::whereIn('book_id', $bookIdByIssue->values())
+        $titleByBook = Book::whereIn('book_id', $bookIdByIssue->values())
             ->pluck('title', 'book_id');
 
         foreach ($issuedBooks as $issuedBook) {
