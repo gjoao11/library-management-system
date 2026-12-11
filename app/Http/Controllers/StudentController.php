@@ -2,26 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\DomainNotFoundException;
 use App\Http\Requests\StudentRegistrationRequest;
 use App\Models\Student;
 use App\Services\ReferenceLists;
-use App\Services\StudentService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class StudentController extends BaseController
 {
-    public function show(StudentService $students, $id)
-    {
-        $student = $students->show($id);
-        if ($student === null) {
-            throw new DomainNotFoundException('Invalid Student ID');
-        }
-
-        return $student;
-    }
-
     public function update(Request $request, $id)
     {
         // Só ids numéricos: um texto não depende da conversão do MySQL para não achar ninguém.

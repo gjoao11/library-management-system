@@ -87,13 +87,11 @@ class StudentTest extends TestCase
 
     public function test_approved_students_json_list_is_gone(): void
     {
-        // C7: sem a rota student.create, "create" cai no show como um id que não existe.
+        // C7: sem a rota student.create, "create" caía no show; desde o C11 sobra só o PUT /student/{id}.
         $this->actingAsLibrarian();
-        Student::factory()->create();
+        $this->studentWithoutBranch();
 
-        $this->ajax()->get('/student/create')
-            ->assertNotFound()
-            ->assertExactJson(['message' => 'Invalid Student ID']);
+        $this->ajax()->get('/student/create')->assertMethodNotAllowed();
     }
 
     public function test_approval_page_filters_by_branch(): void
@@ -123,89 +121,95 @@ class StudentTest extends TestCase
         $this->ajax()->get('/student')->assertNotFound();
     }
 
-    public function test_show_pending_student(): void
+    // C11: a ficha do estudante sai em /?student=..., no lugar do JSON do GET /student/{id}.
+    private function studentPage(Student $student)
+    {
+        $this->withoutVite();
+
+        return $this->get("/?student={$student->student_id}")->assertOk();
+    }
+
+    public function test_home_student_search_shows_pending_student(): void
     {
         $this->actingAsLibrarian();
         $student = Student::factory()->pending()->create([
+            'roll_num' => '1001',
             'year' => 2025,
-            'branch' => Branch::factory()->create(['branch' => 'SI'])->id,
+            'branch' => Branch::factory()->create(['id' => 1, 'branch' => 'SI'])->id,
             'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
 
-        $this->ajax()->get("/student/{$student->student_id}")
-            ->assertOk()
-            ->assertJsonPath('approved', false)
-            ->assertJsonPath('year', 25)
-            ->assertJsonPath('branch', 'SI')
-            ->assertJsonPath('category', 'Graduacao')
-            ->assertJsonMissingPath('rejected')
-            ->assertJsonMissingPath('books_issued');
+        $this->studentPage($student)
+            ->assertSeeInOrder(['Student Details', 'Not Approved', 'Student Category</dt>', '<dd>Graduacao</dd>', 'Roll Number</dt>', '<dd>1001/SI/25</dd>'], false)
+            ->assertDontSee('Rejected')
+            ->assertDontSee('Number of Books Issued');
     }
 
-    public function test_show_rejected_student(): void
+    public function test_home_student_search_shows_rejected_student(): void
     {
         $this->actingAsLibrarian();
-        $student = Student::factory()->rejected()->create();
+        $student = $this->studentWithoutBranch(['approved' => 0, 'rejected' => 1]);
 
-        $this->ajax()->get("/student/{$student->student_id}")
-            ->assertOk()
-            ->assertJsonPath('rejected', true)
-            ->assertJsonMissingPath('approved');
+        $this->studentPage($student)
+            ->assertSeeInOrder(['Student Details', 'Rejected', 'Student ID</dt>'], false)
+            ->assertDontSee('Not Approved')
+            ->assertDontSee('Number of Books Issued');
     }
 
-    public function test_show_approved_student_with_issued_books(): void
+    public function test_home_student_search_shows_approved_student_with_issued_books(): void
     {
         $this->actingAsLibrarian();
-        $student = Student::factory()->create(['books_issued' => 1]);
+        $student = $this->studentWithoutBranch(['books_issued' => 1]);
         $book = Books::factory()->create(['title' => 'Dom Casmurro']);
-        Logs::factory()->create([
+        $log = Logs::factory()->create([
             'book_issue_id' => Issue::factory()->unavailable()->create(['book_id' => $book->book_id])->issue_id,
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
         ]);
 
-        $this->ajax()->get("/student/{$student->student_id}")
-            ->assertOk()
-            ->assertJsonPath('books_issued', 1)
-            ->assertJsonMissingPath('approved')
-            ->assertJsonPath('issued_books.0.name', 'Dom Casmurro')
-            ->assertJsonPath('issued_books.0.issued_at', '20-Nov');
+        $this->studentPage($student)
+            ->assertSeeInOrder([
+                'Number of Books Issued</dt>', '<dd>1</dd>',
+                "Issued Books' Details",
+                'Issue ID</dt>', '<dd>'.$log->book_issue_id.'</dd>',
+                'Name of Book</dt>', '<dd>Dom Casmurro</dd>',
+                'Issued On</dt>', '<dd>20-Nov</dd>',
+            ], false)
+            ->assertDontSee('Not Approved');
     }
 
-    public function test_show_approved_student_has_exactly_these_keys_in_this_order(): void
+    public function test_home_student_search_shows_these_fields_in_this_order(): void
     {
+        // Antes o teste travava a ordem das chaves do JSON; agora trava a ordem da ficha.
         $this->actingAsLibrarian();
-        $student = Student::factory()->create(['books_issued' => 1]);
+        $student = $this->studentWithoutBranch(['first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '1001', 'books_issued' => 1]);
         Logs::factory()->create(['student_id' => $student->student_id]);
 
-        $json = $this->ajax()->get("/student/{$student->student_id}")->assertOk()->json();
-
-        $this->assertSame(
-            ['student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'books_issued', 'email_id', 'created_at', 'updated_at', 'issued_books'],
-            array_keys($json),
-        );
-        $this->assertSame(['book_issue_id', 'issued_at', 'name'], array_keys($json['issued_books'][0]));
+        $this->studentPage($student)->assertSeeInOrder([
+            'Student Details', 'Student ID</dt>', '<dd>'.$student->student_id.'</dd>', 'Name of Student</dt>', '<dd>Ana Souza</dd>',
+            'Student Category</dt>', 'Email ID</dt>', '<dd>'.$student->email_id.'</dd>', 'Roll Number</dt>', '<dd>1001//24</dd>',
+            'Number of Books Issued</dt>', "Issued Books' Details", 'Issue ID</dt>', 'Name of Book</dt>', 'Issued On</dt>',
+        ], false);
     }
 
-    public function test_show_lists_as_many_loans_as_books_issued_says(): void
+    public function test_home_student_search_lists_as_many_loans_as_books_issued_says(): void
     {
         // Herdado do legado: o limite continua sendo o books_issued.
         $this->actingAsLibrarian();
-        $student = Student::factory()->create(['books_issued' => 2]);
-        $loans = Logs::factory()->count(3)->create(['student_id' => $student->student_id]);
+        $student = $this->studentWithoutBranch(['books_issued' => 2]);
+        Logs::factory()->count(3)->create(['student_id' => $student->student_id]);
 
-        $issued = $this->ajax()->get("/student/{$student->student_id}")->assertOk()->json('issued_books');
+        $html = $this->studentPage($student)->getContent();
 
-        $this->assertCount(2, $issued);
-        $this->assertEmpty(array_diff(array_column($issued, 'book_issue_id'), $loans->pluck('book_issue_id')->all()));
+        $this->assertSame(2, substr_count($html, 'Issue ID</dt>'));
     }
 
-    public function test_show_lists_only_open_loans_newest_first(): void
+    public function test_home_student_search_lists_only_open_loans_newest_first(): void
     {
         // A7, mudança de propósito: antes a consulta não filtrava os devolvidos
         // e ordenava por created_at, sempre nulo. Este teste trava o contrário.
         $this->actingAsLibrarian();
-        $student = Student::factory()->create(['books_issued' => 2]);
+        $student = $this->studentWithoutBranch(['books_issued' => 2]);
         $returned = Logs::factory()->create([
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-01 12:00:00 UTC'),
@@ -220,46 +224,48 @@ class StudentTest extends TestCase
             'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
         ]);
 
-        $issued = $this->ajax()->get("/student/{$student->student_id}")->assertOk()->json('issued_books');
+        $html = $this->studentPage($student)
+            ->assertSeeInOrder(['<dd>'.$newer->book_issue_id.'</dd>', '<dd>20-Nov</dd>', '<dd>'.$older->book_issue_id.'</dd>', '<dd>10-Nov</dd>'], false)
+            ->assertDontSee('<dd>'.$returned->book_issue_id.'</dd>', false)
+            ->getContent();
 
-        $this->assertSame([$newer->book_issue_id, $older->book_issue_id], array_column($issued, 'book_issue_id'));
-        $this->assertNotContains($returned->book_issue_id, array_column($issued, 'book_issue_id'));
+        $this->assertSame(2, substr_count($html, 'Issue ID</dt>'));
     }
 
-    public function test_show_student_whose_branch_and_category_no_longer_exist(): void
+    public function test_home_student_search_shows_student_whose_branch_and_category_no_longer_exist(): void
     {
-        // A8: antes era erro 500 ao ler o nome de uma relação nula.
+        // A8: antes era erro 500 ao ler o nome de uma relação nula; os nomes ficam em branco.
         $this->actingAsLibrarian();
-        $student = Student::factory()->pending()->create();
-        Branch::whereKey($student->branch)->delete();
+        $student = $this->studentWithoutBranch(['approved' => 0, 'roll_num' => '1001']);
         StudentCategories::whereKey($student->category)->delete();
 
-        $this->ajax()->get("/student/{$student->student_id}")
-            ->assertOk()
-            ->assertJsonPath('branch', null)
-            ->assertJsonPath('category', null);
+        $this->studentPage($student)
+            ->assertSee('<dd></dd>', false)
+            ->assertSee('<dd>1001//24</dd>', false);
     }
 
-    public function test_show_approved_student_without_books_issued_lists_no_loans(): void
+    public function test_home_student_search_of_approved_student_without_books_issued_lists_no_loans(): void
     {
         $this->actingAsLibrarian();
-        $student = Student::factory()->create(['books_issued' => 0]);
+        $student = $this->studentWithoutBranch(['books_issued' => 0]);
         Logs::factory()->create(['student_id' => $student->student_id]);
 
-        $this->ajax()->get("/student/{$student->student_id}")
-            ->assertOk()
-            ->assertExactJsonStructure(['student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'books_issued', 'email_id', 'created_at', 'updated_at', 'issued_books'])
-            ->assertJsonPath('issued_books', []);
+        $this->studentPage($student)
+            ->assertSeeInOrder(['Number of Books Issued</dt>', '<dd>0</dd>'], false)
+            ->assertDontSee("Issued Books' Details", false)
+            ->assertDontSee('Issue ID');
     }
 
-    public function test_show_unknown_student_returns_404_with_only_the_message(): void
+    public function test_home_student_search_with_unknown_student_shows_the_message(): void
     {
-        // Mudança de propósito (M1): era 500 com o trace do debug; agora é 404 só com a mensagem.
+        // M1: era 500 com o trace do debug; era 404 em JSON até o C11 e agora é um alerta no módulo.
+        $this->withoutVite();
         $this->actingAsLibrarian();
 
-        $this->ajax()->get('/student/999')
-            ->assertNotFound()
-            ->assertExactJson(['message' => 'Invalid Student ID']);
+        $this->get('/?student=999')
+            ->assertOk()
+            ->assertSeeInOrder(['Enter Student ID', 'alert-error', 'Invalid Student ID'], false)
+            ->assertDontSee('Student Details');
     }
 
     public function test_update_with_flag_1_approves(): void
@@ -394,6 +400,7 @@ class StudentTest extends TestCase
     {
         return [
             'index (GET /student)' => ['get', '/student', 404],
+            'show (GET /student/{id})' => ['get', '/student/{id}', 405],
             'store (POST /student)' => ['post', '/student', 404],
             'edit (GET /student/{id}/edit)' => ['get', '/student/{id}/edit', 404],
             'destroy (DELETE /student/{id})' => ['delete', '/student/{id}', 405],

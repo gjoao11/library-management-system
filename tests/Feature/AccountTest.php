@@ -157,6 +157,7 @@ class AccountTest extends TestCase
 
     public function test_menu_shows_create_account_only_to_admin(): void
     {
+        $this->withoutVite();
         $this->actingAsLibrarian();
         $this->get('/')->assertOk()->assertDontSee('Create librarian account');
 

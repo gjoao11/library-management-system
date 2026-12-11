@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreBookRequest;
 use App\Models\Books;
 use App\Services\AddBookService;
-use App\Services\CopyDetailsService;
 use App\Services\ReferenceLists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,20 +17,6 @@ class BooksController extends BaseController
 
         return redirect()->route('add-books')
             ->with('global', 'Books Added successfully to Database');
-    }
-
-    public function show(string $string)
-    {
-        return Books::select('book_id', 'title', 'author', 'description', 'category_id')
-            ->search($string)
-            ->withExists(['copies as availability' => fn ($query) => $query->where('available_status', 1)])
-            ->orderBy('book_id')
-            ->get();
-    }
-
-    public function edit(CopyDetailsService $copies, string $id)
-    {
-        return $copies->show($id);
     }
 
     public function renderAddBooks()

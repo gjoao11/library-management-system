@@ -27,7 +27,6 @@ class ReferenceListsTest extends TestCase
     public static function pagesWithStudentLists(): array
     {
         return [
-            'painel inicial' => ['/', true],
             'estudantes cadastrados' => ['/registered-students', true],
             'aprovação de estudantes' => ['/students-for-approval', true],
             'cadastro público de estudante' => ['/student-registration', false],

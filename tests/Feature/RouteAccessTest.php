@@ -98,12 +98,12 @@ class RouteAccessTest extends TestCase
 
     public function test_copy_details_require_sign_in(): void
     {
-        // A2: até aqui era pública e mostrava nome e matrícula de quem está com o exemplar.
-        $this->ajax()->get('/books/1/edit')->assertUnauthorized();
+        // A2: até aqui era pública e mostrava nome e matrícula de quem está com o exemplar; desde o C11 fica em /?issue=.
+        $this->ajax()->get('/?issue=1')->assertUnauthorized();
     }
 
     public function test_copy_details_redirect_visitors_to_sign_in(): void
     {
-        $this->get('/books/1/edit')->assertRedirect('/sign-in');
+        $this->get('/?issue=1')->assertRedirect('/sign-in');
     }
 }

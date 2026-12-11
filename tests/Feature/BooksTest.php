@@ -173,8 +173,11 @@ class BooksTest extends TestCase
             ->assertDontSee('<td>'.$books[0]->book_id.'</td>', false);
     }
 
-    public function test_show_searches_title_or_author_and_reports_availability(): void
+    public function test_home_book_search_finds_title_or_author_with_availability(): void
     {
+        // C11: a busca da página inicial monta a tabela no servidor, no lugar do JSON do GET /books/{termo}.
+        $this->withoutVite();
+        $this->actingAsLibrarian();
         $available = Books::factory()->create(['title' => 'Refatoracao', 'author' => 'Martin Fowler']);
         Issue::factory()->create(['book_id' => $available->book_id]);
 
@@ -183,13 +186,13 @@ class BooksTest extends TestCase
 
         Books::factory()->create(['title' => 'Sem relacao', 'author' => 'Ninguem']);
 
-        $this->ajax()->get('/books/fowler')
+        $this->get('/?book=fowler')
             ->assertOk()
-            ->assertJsonCount(2)
-            ->assertJsonPath('0.title', 'Refatoracao')
-            ->assertJsonPath('0.availability', true)
-            ->assertJsonPath('1.title', 'Outro livro')
-            ->assertJsonPath('1.availability', false);
+            ->assertSeeInOrder([
+                '<td>Refatoracao</td>', 'badge-success', 'Available',
+                '<td>Outro livro</td>', 'badge-error', 'Not Available',
+            ], false)
+            ->assertDontSee('Sem relacao');
     }
 
     public static function searchTermsWithSpecialCharacters(): array
@@ -203,28 +206,32 @@ class BooksTest extends TestCase
 
     /**
      * A12: o front passou a codificar o termo com encodeURIComponent. Antes, "C#"
-     * buscava "C" e "quê?" buscava "quê". A barra precisa que a rota aceite "/".
+     * buscava "C" e "quê?" buscava "quê". Desde o C11 o termo vai na query string.
      */
     #[DataProvider('searchTermsWithSpecialCharacters')]
-    public function test_show_finds_terms_with_special_characters(string $title, string $term): void
+    public function test_home_book_search_finds_terms_with_special_characters(string $title, string $term): void
     {
+        $this->withoutVite();
+        $this->actingAsLibrarian();
         Books::factory()->create(['title' => $title]);
         Books::factory()->create(['title' => 'Sem relacao']);
 
-        $this->ajax()->get('/books/'.rawurlencode($term))
+        $this->get('/?book='.rawurlencode($term))
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.title', $title);
+            ->assertSee('<td>'.e($title).'</td>', false)
+            ->assertDontSee('Sem relacao');
     }
 
-    public function test_search_term_ending_in_edit_is_not_taken_for_copy_details(): void
+    public function test_book_search_and_copy_details_json_routes_are_gone(): void
     {
-        // O edit só aceita id numérico; o resto é termo de busca.
+        // C11: GET /books/{termo} e GET /books/{id}/edit saíram; a página inicial monta tudo no servidor.
+        $this->actingAsLibrarian();
         Books::factory()->create(['title' => 'Livro/edit']);
+        $copy = Issue::factory()->create();
 
-        $this->ajax()->get('/books/'.rawurlencode('Livro/edit'))
-            ->assertOk()
-            ->assertJsonPath('0.title', 'Livro/edit');
+        $this->ajax()->get('/books/fowler')->assertNotFound();
+        $this->ajax()->get('/books/'.rawurlencode('Livro/edit'))->assertNotFound();
+        $this->ajax()->get("/books/{$copy->issue_id}/edit")->assertNotFound();
     }
 
     // C5: o cadastro deixou de mandar o JSON em "add_book_data" por AJAX; agora é formulário POST.
@@ -405,62 +412,76 @@ class BooksTest extends TestCase
         $this->assertStringNotContainsString('book-title-error', $html);
     }
 
-    public function test_edit_shows_available_copy(): void
+    public function test_home_copy_search_shows_available_copy(): void
     {
+        // C11: os detalhes do exemplar saem em /?issue=..., no lugar do JSON do GET /books/{id}/edit.
+        $this->withoutVite();
         $category = Categories::factory()->create(['category' => 'Computacao']);
-        $book = Books::factory()->create(['category_id' => $category->id]);
+        $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'category_id' => $category->id]);
         $issue = Issue::factory()->create(['book_id' => $book->book_id]);
 
         $this->actingAsLibrarian();
 
-        $this->ajax()->get("/books/{$issue->issue_id}/edit")
+        $this->get("/?issue={$issue->issue_id}")
             ->assertOk()
-            ->assertJsonPath('issue_id', $issue->issue_id)
-            ->assertJsonPath('book_name', $book->title)
-            ->assertJsonPath('author', $book->author)
-            ->assertJsonPath('category', 'Computacao')
-            ->assertJsonPath('available_status', true)
-            ->assertJsonMissingPath('student');
+            ->assertSeeInOrder([
+                'Book Details',
+                'Book Name</dt>', '<dd>Iracema</dd>',
+                'Author</dt>', '<dd>Alencar</dd>',
+                'Book Category</dt>', '<dd>Computacao</dd>',
+                'Available Status</dt>', '<dd>true</dd>',
+                'Date of addition</dt>',
+            ], false)
+            ->assertDontSee('Student Details');
     }
 
-    public function test_edit_shows_student_holding_a_lent_copy(): void
+    public function test_home_copy_search_shows_student_holding_a_lent_copy(): void
     {
         $student = Student::factory()->create([
+            'first_name' => 'Ana',
+            'last_name' => 'Souza',
             'roll_num' => '1001',
             'year' => 2024,
-            'branch' => Branch::factory()->create(['branch' => 'ADS'])->id,
+            'branch' => Branch::factory()->create(['id' => 1, 'branch' => 'ADS'])->id,
             'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
 
+        $this->withoutVite();
         $this->actingAsLibrarian();
 
-        $this->ajax()->get("/books/{$log->book_issue_id}/edit")
+        $this->get("/?issue={$log->book_issue_id}")
             ->assertOk()
-            ->assertJsonPath('available_status', false)
-            ->assertJsonPath('student.student_id', $student->student_id)
-            ->assertJsonPath('student.roll_num', '1001/ADS/24')
-            ->assertJsonPath('student.category', 'Graduacao')
-            ->assertJsonMissingPath('student.email_id');
+            ->assertSeeInOrder([
+                'Available Status</dt>', '<dd>false</dd>',
+                'Student Details',
+                'Student ID</dt>', '<dd>'.$student->student_id.'</dd>',
+                'Student Name</dt>', '<dd>Ana Souza</dd>',
+                'Student Category</dt>', '<dd>Graduacao</dd>',
+                'Roll Number</dt>', '<dd>1001/ADS/24</dd>',
+            ], false)
+            ->assertDontSee($student->email_id);
     }
 
-    public function test_edit_with_unknown_copy_returns_404_with_message(): void
+    public function test_home_copy_search_with_unknown_copy_shows_the_message(): void
     {
-        // Até o T1 era 500 (exceção genérica); a mensagem continua igual.
+        // Até o T1 era 500 (exceção genérica); era 404 em JSON até o C11 e agora é um alerta no módulo.
+        $this->withoutVite();
         $this->actingAsLibrarian();
 
-        $this->ajax()->get('/books/999/edit')
-            ->assertNotFound()
-            ->assertExactJson(['message' => 'Invalid Book ID']);
+        $this->get('/?issue=999')
+            ->assertOk()
+            ->assertSeeInOrder(['Enter Book ID', 'alert-error', 'Invalid Book ID', 'Enter Student ID'], false)
+            ->assertDontSee('Book Details');
     }
 
     public function test_unused_resource_routes_are_gone(): void
     {
-        // create, update e destroy eram métodos vazios que respondiam 200.
+        // create, update e destroy eram métodos vazios que respondiam 200; eram 405 até o C11 tirar o GET /books/{termo}.
         $this->actingAsLibrarian();
         $book = Books::factory()->create();
 
-        $this->ajax()->put("/books/{$book->book_id}")->assertMethodNotAllowed();
-        $this->ajax()->delete("/books/{$book->book_id}")->assertMethodNotAllowed();
+        $this->ajax()->put("/books/{$book->book_id}")->assertNotFound();
+        $this->ajax()->delete("/books/{$book->book_id}")->assertNotFound();
     }
 }
