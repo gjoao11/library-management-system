@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Categories;
+use App\Models\BookCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  *
  * @extends Factory<Categories>
  */
-class CategoriesFactory extends Factory
+class BookCategoryFactory extends Factory
 {
     public function definition(): array
     {

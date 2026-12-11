@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Books;
 use App\Models\Branch;
-use App\Models\Categories;
+use App\Models\BookCategory;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
@@ -23,7 +23,7 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create(['category' => 'Romance']);
+        $category = BookCategory::factory()->create(['category' => 'Romance']);
         $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
         Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
         Issue::factory()->unavailable()->create(['book_id' => $book->book_id]);
@@ -48,7 +48,7 @@ class BooksTest extends TestCase
         // Antes do T1 eram 1 + 2 consultas por livro; os contadores vêm na consulta dos livros.
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create();
+        $category = BookCategory::factory()->create();
         $queries = function (): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
@@ -72,8 +72,8 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        Categories::factory()->create(['category' => 'Computacao']);
-        $romance = Categories::factory()->create(['category' => 'Romance']);
+        BookCategory::factory()->create(['category' => 'Computacao']);
+        $romance = BookCategory::factory()->create(['category' => 'Romance']);
         $inCategory = Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
         Books::factory()->create(['title' => 'Algoritmos']);
 
@@ -90,8 +90,8 @@ class BooksTest extends TestCase
         // Como o select da tela antiga, que não tinha opção vazia e carregava a primeira categoria.
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $computacao = Categories::factory()->create(['category' => 'Computacao']);
-        $romance = Categories::factory()->create(['category' => 'Romance']);
+        $computacao = BookCategory::factory()->create(['category' => 'Computacao']);
+        $romance = BookCategory::factory()->create(['category' => 'Romance']);
         Books::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
         Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
 
@@ -112,8 +112,8 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $computacao = Categories::factory()->create(['category' => 'Computacao']);
-        $romance = Categories::factory()->create(['category' => 'Romance']);
+        $computacao = BookCategory::factory()->create(['category' => 'Computacao']);
+        $romance = BookCategory::factory()->create(['category' => 'Romance']);
         Books::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
         Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
 
@@ -130,7 +130,7 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $empty = Categories::factory()->create(['category' => 'Poesia']);
+        $empty = BookCategory::factory()->create(['category' => 'Poesia']);
         Books::factory()->create(['title' => 'Iracema']);
 
         $this->get('/all-books?category_id='.$empty->id)
@@ -155,8 +155,8 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        Categories::factory()->create(['category' => 'Computacao']);
-        $romance = Categories::factory()->create(['category' => 'Romance']);
+        BookCategory::factory()->create(['category' => 'Computacao']);
+        $romance = BookCategory::factory()->create(['category' => 'Romance']);
         $books = Books::factory()->count(21)->create(['category_id' => $romance->id]);
         $last = $books->last();
 
@@ -239,7 +239,7 @@ class BooksTest extends TestCase
     {
         return ['book' => $book + [
             'title' => 'Livro', 'author' => 'Autor', 'description' => 'Desc',
-            'category' => Categories::factory()->create()->id, 'number' => 1,
+            'category' => BookCategory::factory()->create()->id, 'number' => 1,
         ]];
     }
 
@@ -356,7 +356,7 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create(['category' => 'Romance']);
+        $category = BookCategory::factory()->create(['category' => 'Romance']);
 
         $this->get('/add-books')
             ->assertOk()
@@ -394,7 +394,7 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $categories = Categories::factory()->count(2)->create();
+        $categories = BookCategory::factory()->count(2)->create();
 
         $html = $this->followingRedirects()
             ->post('/books', ['book' => [
@@ -416,7 +416,7 @@ class BooksTest extends TestCase
     {
         // C11: os detalhes do exemplar saem em /?issue=..., no lugar do JSON do GET /books/{id}/edit.
         $this->withoutVite();
-        $category = Categories::factory()->create(['category' => 'Computacao']);
+        $category = BookCategory::factory()->create(['category' => 'Computacao']);
         $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'category_id' => $category->id]);
         $issue = Issue::factory()->create(['book_id' => $book->book_id]);
 
@@ -443,7 +443,7 @@ class BooksTest extends TestCase
             'roll_num' => '1001',
             'year' => 2024,
             'branch' => Branch::factory()->create(['id' => 1, 'branch' => 'ADS'])->id,
-            'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
+            'category' => StudentBookCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
 

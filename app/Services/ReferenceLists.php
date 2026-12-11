@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\Branch;
-use App\Models\Categories;
+use App\Models\BookCategory;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Database\Eloquent\Collection;
@@ -13,7 +13,7 @@ class ReferenceLists
 {
     public function bookCategories(): Collection
     {
-        return Categories::orderBy('category')->get();
+        return BookCategory::orderBy('category')->get();
     }
 
     public function branches(): Collection

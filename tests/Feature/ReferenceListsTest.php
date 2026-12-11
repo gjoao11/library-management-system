@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
-use App\Models\Categories;
+use App\Models\BookCategory;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -38,8 +38,8 @@ class ReferenceListsTest extends TestCase
     {
         // A busca pública já usa o layout novo, e o job de testes do CI não roda o build do Vite.
         $this->withoutVite();
-        Categories::factory()->create(['category' => 'Romance']);
-        Categories::factory()->create(['category' => 'Computacao']);
+        BookCategory::factory()->create(['category' => 'Romance']);
+        BookCategory::factory()->create(['category' => 'Computacao']);
         if ($signedIn) {
             $this->actingAsLibrarian();
         }
@@ -56,8 +56,8 @@ class ReferenceListsTest extends TestCase
         $this->withoutVite();
         $firstBranch = Branch::factory()->create(['branch' => 'SI']);
         $secondBranch = Branch::factory()->create(['branch' => 'ADS']);
-        $firstCategory = StudentCategories::factory()->create(['category' => 'Pos']);
-        $secondCategory = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $firstCategory = StudentBookCategory::factory()->create(['category' => 'Pos']);
+        $secondCategory = StudentBookCategory::factory()->create(['category' => 'Graduacao']);
         if ($signedIn) {
             $this->actingAsLibrarian();
         }
@@ -70,7 +70,7 @@ class ReferenceListsTest extends TestCase
 
     public function test_composer_keeps_a_list_passed_by_the_controller(): void
     {
-        Categories::factory()->create(['category' => 'Computacao']);
+        BookCategory::factory()->create(['category' => 'Computacao']);
         $fromController = collect([['id' => 99, 'category' => 'Do controller']]);
 
         // Desde o C4 a busca pública mostra o nome da categoria só nos resultados.

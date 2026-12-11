@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Books;
-use App\Models\Categories;
+use App\Models\BookCategory;
 use App\Models\Issue;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -134,7 +134,7 @@ class HomePageTest extends TestCase
     public function test_book_search_keeps_the_term_and_shows_category_and_status(): void
     {
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create(['category' => 'Romance']);
+        $category = BookCategory::factory()->create(['category' => 'Romance']);
         $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
         Issue::factory()->create(['book_id' => $book->book_id]);
 
@@ -176,7 +176,7 @@ class HomePageTest extends TestCase
     public function test_book_search_runs_the_same_queries_whatever_the_number_of_books(): void
     {
         $this->actingAsLibrarian();
-        $category = Categories::factory()->create();
+        $category = BookCategory::factory()->create();
         $queries = function (): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
