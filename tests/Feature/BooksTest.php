@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCopy;
 use App\Models\Books;
 use App\Models\Branch;
 use App\Models\Categories;
-use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
@@ -25,8 +25,8 @@ class BooksTest extends TestCase
         $this->actingAsLibrarian();
         $category = Categories::factory()->create(['category' => 'Romance']);
         $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
-        Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
-        Issue::factory()->unavailable()->create(['book_id' => $book->book_id]);
+        BookCopy::factory()->count(2)->create(['book_id' => $book->book_id]);
+        BookCopy::factory()->unavailable()->create(['book_id' => $book->book_id]);
 
         $this->get('/all-books')
             ->assertOk()
@@ -58,11 +58,11 @@ class BooksTest extends TestCase
         };
 
         $book = Books::factory()->create(['category_id' => $category->id]);
-        Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
+        BookCopy::factory()->count(2)->create(['book_id' => $book->book_id]);
         $withOneBook = $queries();
 
         foreach (Books::factory()->count(4)->create(['category_id' => $category->id]) as $book) {
-            Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
+            BookCopy::factory()->count(2)->create(['book_id' => $book->book_id]);
         }
 
         $this->assertSame($withOneBook, $queries());
@@ -179,10 +179,10 @@ class BooksTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $available = Books::factory()->create(['title' => 'Refatoracao', 'author' => 'Martin Fowler']);
-        Issue::factory()->create(['book_id' => $available->book_id]);
+        BookCopy::factory()->create(['book_id' => $available->book_id]);
 
         $lent = Books::factory()->create(['title' => 'Outro livro', 'author' => 'Fowler Junior']);
-        Issue::factory()->unavailable()->create(['book_id' => $lent->book_id]);
+        BookCopy::factory()->unavailable()->create(['book_id' => $lent->book_id]);
 
         Books::factory()->create(['title' => 'Sem relacao', 'author' => 'Ninguem']);
 
@@ -227,7 +227,7 @@ class BooksTest extends TestCase
         // C11: GET /books/{termo} e GET /books/{id}/edit saíram; a página inicial monta tudo no servidor.
         $this->actingAsLibrarian();
         Books::factory()->create(['title' => 'Livro/edit']);
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->ajax()->get('/books/fowler')->assertNotFound();
         $this->ajax()->get('/books/'.rawurlencode('Livro/edit'))->assertNotFound();
@@ -257,7 +257,7 @@ class BooksTest extends TestCase
 
         $book = Books::where('title', 'Codigo Limpo')->firstOrFail();
         $this->assertSame($user->id, $book->added_by);
-        $this->assertSame(3, Issue::where('book_id', $book->book_id)->where('available_status', 1)->count());
+        $this->assertSame(3, BookCopy::where('book_id', $book->book_id)->where('available_status', 1)->count());
     }
 
     public function test_store_requires_a_signed_in_librarian(): void
@@ -418,7 +418,7 @@ class BooksTest extends TestCase
         $this->withoutVite();
         $category = Categories::factory()->create(['category' => 'Computacao']);
         $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'category_id' => $category->id]);
-        $issue = Issue::factory()->create(['book_id' => $book->book_id]);
+        $issue = BookCopy::factory()->create(['book_id' => $book->book_id]);
 
         $this->actingAsLibrarian();
 

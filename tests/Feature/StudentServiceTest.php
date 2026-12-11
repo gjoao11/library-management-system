@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCopy;
 use App\Models\Books;
 use App\Models\Branch;
-use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
@@ -23,7 +23,7 @@ class StudentServiceTest extends TestCase
 
         for ($i = 0; $i < $loans; $i++) {
             Logs::factory()->create([
-                'book_issue_id' => Issue::factory()->unavailable()->create([
+                'book_issue_id' => BookCopy::factory()->unavailable()->create([
                     'book_id' => Books::factory()->create(['title' => "Livro $i"])->book_id,
                 ])->issue_id,
                 'student_id' => $student->student_id,
@@ -51,7 +51,7 @@ class StudentServiceTest extends TestCase
 
     public function test_number_of_queries_does_not_grow_with_the_number_of_loans(): void
     {
-        // Antes eram 4 consultas mais 2 por empréstimo (Issue::find e Books::find).
+        // Antes eram 4 consultas mais 2 por empréstimo (BookCopy::find e Books::find).
         $one = $this->approvedStudentWithLoans(1);
         $five = $this->approvedStudentWithLoans(5);
 
@@ -66,7 +66,7 @@ class StudentServiceTest extends TestCase
         $student = $this->approvedStudentWithLoans(3);
         $expected = Logs::where('student_id', $student->student_id)->get()
             ->mapWithKeys(fn (Logs $log) => [
-                $log->book_issue_id => Books::find(Issue::find($log->book_issue_id)->book_id)->title,
+                $log->book_issue_id => Books::find(BookCopy::find($log->book_issue_id)->book_id)->title,
             ])->all();
 
         $names = app(StudentService::class)->show($student->student_id)->issued_books->pluck('name', 'book_issue_id')->all();
@@ -80,7 +80,7 @@ class StudentServiceTest extends TestCase
     {
         // A8: antes era erro 500 ao procurar o título de um exemplar apagado.
         $student = $this->approvedStudentWithLoans(1);
-        Issue::query()->delete();
+        BookCopy::query()->delete();
 
         $issued = app(StudentService::class)->show($student->student_id)->issued_books;
 

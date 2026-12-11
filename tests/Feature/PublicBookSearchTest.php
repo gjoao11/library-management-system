@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCopy;
 use App\Models\Books;
 use App\Models\Categories;
-use App\Models\Issue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,8 +44,8 @@ class PublicBookSearchTest extends TestCase
         $byTitle = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
         $byAuthor = Books::factory()->create(['title' => 'Ubirajara', 'author' => 'José de Iracema', 'category_id' => $category->id]);
         Books::factory()->create(['title' => 'Dom Casmurro', 'author' => 'Machado']);
-        Issue::factory()->create(['book_id' => $byTitle->book_id]);
-        Issue::factory()->unavailable()->create(['book_id' => $byAuthor->book_id]);
+        BookCopy::factory()->create(['book_id' => $byTitle->book_id]);
+        BookCopy::factory()->unavailable()->create(['book_id' => $byAuthor->book_id]);
 
         $this->get('/book?search=Iracema')
             ->assertOk()

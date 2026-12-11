@@ -26,7 +26,7 @@ class Books extends Model
     // Exemplares do livro: cada Issue é um exemplar físico, não um empréstimo.
     public function copies(): HasMany
     {
-        return $this->hasMany(Issue::class, 'book_id', 'book_id');
+        return $this->hasMany(BookCopy::class, 'book_id', 'book_id');
     }
 
     public function category(): BelongsTo

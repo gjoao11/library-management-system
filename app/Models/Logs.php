@@ -21,7 +21,7 @@ class Logs extends Model
 
     public function issue()
     {
-        return $this->belongsTo(Issue::class, 'book_issue_id', 'issue_id');
+        return $this->belongsTo(BookCopy::class, 'book_issue_id', 'issue_id');
     }
 
     public function student()

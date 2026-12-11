@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCopy;
 use App\Models\Books;
-use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\StudentCategories;
@@ -38,7 +38,7 @@ class LoanTest extends TestCase
     public function test_issues_available_copy_to_approved_student(): void
     {
         $student = $this->student();
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->issue(['bookID' => $copy->issue_id, 'studentID' => $student->student_id])
             ->assertRedirect(route('issue-return'))
@@ -106,7 +106,7 @@ class LoanTest extends TestCase
     {
         // O "Invalid Data" do navegador virou validação do servidor, com o erro embaixo do campo.
         $student = $this->student();
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->issue(['bookID' => $id, 'studentID' => $student->student_id])
             ->assertRedirect(route('issue-return'))
@@ -142,7 +142,7 @@ class LoanTest extends TestCase
     public function test_negative_ids_pass_validation_and_fail_on_the_rules(): void
     {
         $student = $this->student();
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->issue(['bookID' => $copy->issue_id, 'studentID' => '-1'])
             ->assertSessionHas('issue_error', 'Invalid Student ID');
@@ -167,14 +167,14 @@ class LoanTest extends TestCase
             ->assertSessionMissing('return_error');
 
         $this->assertNotSame('0', $log->fresh()->return_time);
-        $this->assertSame(1, Issue::find($log->book_issue_id)->available_status);
+        $this->assertSame(1, BookCopy::find($log->book_issue_id)->available_status);
         $this->assertSame(0, $student->fresh()->books_issued);
     }
 
     public function test_does_not_return_copy_that_is_not_lent(): void
     {
         $student = $this->student();
-        $available = Issue::factory()->create();
+        $available = BookCopy::factory()->create();
         $returned = Logs::factory()->create(['student_id' => $student->student_id, 'return_time' => '1700000000']);
 
         foreach ([$available->issue_id, $returned->book_issue_id, 999] as $copyId) {
@@ -207,7 +207,7 @@ class LoanTest extends TestCase
     {
         // Antes o id ia na URL e era conferido com ctype_digit; "7abc" não vira o exemplar 7.
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => Issue::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
+        $log = Logs::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => BookCopy::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
 
         $this->returnCopy(['bookID' => $id])
             ->assertRedirect(route('issue-return'))
@@ -223,7 +223,7 @@ class LoanTest extends TestCase
     {
         // Comportamento atual: a regra integer aceita "+7" (o ctype_digit antigo recusava) e devolve o exemplar 7.
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => Issue::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
+        $log = Logs::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => BookCopy::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
 
         $this->returnCopy(['bookID' => '+7'])
             ->assertRedirect(route('issue-return'))
@@ -231,7 +231,7 @@ class LoanTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertNotSame('0', $log->fresh()->return_time);
-        $this->assertSame(1, Issue::find(7)->available_status);
+        $this->assertSame(1, BookCopy::find(7)->available_status);
     }
 
     public function test_does_not_return_without_the_field(): void
@@ -265,7 +265,7 @@ class LoanTest extends TestCase
         });
         $student = $this->student(['books_issued' => 1]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->post('/issue-log', ['data' => ['bookID' => $copy->issue_id, 'studentID' => $student->student_id]])->assertStatus(419);
         $this->post('/issue-log/return', ['data' => ['bookID' => $log->book_issue_id]])->assertStatus(419);
@@ -279,7 +279,7 @@ class LoanTest extends TestCase
         Auth::logout();
         $student = $this->student(['books_issued' => 1]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $this->issue(['bookID' => $copy->issue_id, 'studentID' => $student->student_id])->assertRedirect('/sign-in');
         $this->returnCopy(['bookID' => $log->book_issue_id])->assertRedirect('/sign-in');
@@ -350,7 +350,7 @@ class LoanTest extends TestCase
         $this->withoutVite();
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
         $book = Books::factory()->create(['title' => 'Dom Casmurro']);
-        $copy = Issue::factory()->unavailable()->create(['book_id' => $book->book_id]);
+        $copy = BookCopy::factory()->unavailable()->create(['book_id' => $book->book_id]);
         $log = Logs::factory()->create([
             'book_issue_id' => $copy->issue_id,
             'student_id' => $student->student_id,
@@ -405,8 +405,8 @@ class LoanTest extends TestCase
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
         $withoutBook = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000002']);
         $withoutCopy = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000001']);
-        Books::whereKey(Issue::find($withoutBook->book_issue_id)->book_id)->delete();
-        Issue::whereKey($withoutCopy->book_issue_id)->delete();
+        Books::whereKey(BookCopy::find($withoutBook->book_issue_id)->book_id)->delete();
+        BookCopy::whereKey($withoutCopy->book_issue_id)->delete();
 
         $this->get('/currently-issued')
             ->assertOk()
@@ -526,7 +526,7 @@ class LoanTest extends TestCase
     {
         $this->withoutVite();
         $student = $this->student();
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $page = $this->followingRedirects()
             ->issue(['bookID' => $copy->issue_id, 'studentID' => $student->student_id])
@@ -541,7 +541,7 @@ class LoanTest extends TestCase
     public function test_issue_rule_error_shows_in_the_issue_card_and_keeps_what_was_typed(): void
     {
         $this->withoutVite();
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $page = $this->followingRedirects()
             ->issue(['bookID' => $copy->issue_id, 'studentID' => 999])
@@ -587,7 +587,7 @@ class LoanTest extends TestCase
     public function test_return_errors_show_in_the_return_card_and_keep_what_was_typed(): void
     {
         $this->withoutVite();
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         $page = $this->followingRedirects()
             ->returnCopy(['bookID' => $copy->issue_id])
@@ -618,7 +618,7 @@ class LoanTest extends TestCase
 
     private function issueCase(string $case): array
     {
-        $copy = Issue::factory()->create();
+        $copy = BookCopy::factory()->create();
 
         return match ($case) {
             'unknownStudent' => [$copy->issue_id, 999],
@@ -630,7 +630,7 @@ class LoanTest extends TestCase
                 'books_issued' => 2,
             ])->student_id],
             'unknownCopy' => [999, $this->student()->student_id],
-            'lentCopy' => [Issue::factory()->unavailable()->create()->issue_id, $this->student()->student_id],
+            'lentCopy' => [BookCopy::factory()->unavailable()->create()->issue_id, $this->student()->student_id],
         };
     }
 

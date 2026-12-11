@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Models;
 
+use App\Models\BookCopy;
 use App\Models\Books;
 use App\Models\Categories;
-use App\Models\Issue;
 use App\Models\Logs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,7 +17,7 @@ class CatalogModelsTest extends TestCase
     {
         $category = Categories::factory()->create();
         $book = Books::factory()->create(['category_id' => $category->id]);
-        $copy = Issue::factory()->create(['book_id' => $book->book_id]);
+        $copy = BookCopy::factory()->create(['book_id' => $book->book_id]);
 
         $this->assertTrue($book->category->is($category));
         $this->assertTrue($category->books->first()->is($book));
@@ -27,7 +27,7 @@ class CatalogModelsTest extends TestCase
 
     public function test_current_loan_is_the_one_not_returned(): void
     {
-        $copy = Issue::factory()->unavailable()->create();
+        $copy = BookCopy::factory()->unavailable()->create();
         Logs::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
         $open = Logs::factory()->create(['book_issue_id' => $copy->issue_id]);
 
