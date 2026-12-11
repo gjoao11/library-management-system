@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\Books;
 use App\Models\Issue;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -65,7 +65,7 @@ class StudentService
      */
     private function issuedBooks(int|string $id, int $booksIssued): Collection
     {
-        $issuedBooks = Logs::select('book_issue_id', 'issued_at')
+        $issuedBooks = Loan::select('book_issue_id', 'issued_at')
             ->where('student_id', '=', $id)
             ->where('return_time', '=', 0)
             ->orderBy('issued_at', 'desc')

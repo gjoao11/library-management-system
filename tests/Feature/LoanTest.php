@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Books;
 use App\Models\Issue;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -158,7 +158,7 @@ class LoanTest extends TestCase
     {
         // C10: o id do exemplar (não do empréstimo) vai no corpo, em data[bookID].
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->returnCopy(['bookID' => $log->book_issue_id])
             ->assertRedirect(route('issue-return'))
@@ -175,7 +175,7 @@ class LoanTest extends TestCase
     {
         $student = $this->student();
         $available = Issue::factory()->create();
-        $returned = Logs::factory()->create(['student_id' => $student->student_id, 'return_time' => '1700000000']);
+        $returned = Loan::factory()->create(['student_id' => $student->student_id, 'return_time' => '1700000000']);
 
         foreach ([$available->issue_id, $returned->book_issue_id, 999] as $copyId) {
             $this->returnCopy(['bookID' => $copyId])
@@ -193,7 +193,7 @@ class LoanTest extends TestCase
     public function test_returning_twice_shows_already_returned_the_second_time(): void
     {
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->returnCopy(['bookID' => $log->book_issue_id])->assertSessionHas('return_success');
         $this->returnCopy(['bookID' => $log->book_issue_id])
@@ -207,7 +207,7 @@ class LoanTest extends TestCase
     {
         // Antes o id ia na URL e era conferido com ctype_digit; "7abc" não vira o exemplar 7.
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => Issue::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => Issue::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
 
         $this->returnCopy(['bookID' => $id])
             ->assertRedirect(route('issue-return'))
@@ -223,7 +223,7 @@ class LoanTest extends TestCase
     {
         // Comportamento atual: a regra integer aceita "+7" (o ctype_digit antigo recusava) e devolve o exemplar 7.
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => Issue::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id, 'book_issue_id' => Issue::factory()->unavailable()->create(['issue_id' => 7])->issue_id]);
 
         $this->returnCopy(['bookID' => '+7'])
             ->assertRedirect(route('issue-return'))
@@ -245,7 +245,7 @@ class LoanTest extends TestCase
     {
         // C10: o POST /issue-log/{id}/return saiu; a devolução é o POST /issue-log/return.
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->post("/issue-log/{$log->book_issue_id}/return")->assertNotFound();
         $this->get('/issue-log/return')->assertMethodNotAllowed();
@@ -264,7 +264,7 @@ class LoanTest extends TestCase
             }
         });
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
         $copy = Issue::factory()->create();
 
         $this->post('/issue-log', ['data' => ['bookID' => $copy->issue_id, 'studentID' => $student->student_id]])->assertStatus(419);
@@ -278,7 +278,7 @@ class LoanTest extends TestCase
     {
         Auth::logout();
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
         $copy = Issue::factory()->create();
 
         $this->issue(['bookID' => $copy->issue_id, 'studentID' => $student->student_id])->assertRedirect('/sign-in');
@@ -291,7 +291,7 @@ class LoanTest extends TestCase
     public function test_get_edit_no_longer_returns_copy(): void
     {
         $student = Student::factory()->create(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->ajax()->get("/issue-log/{$log->book_issue_id}/edit")
             ->assertNotFound();
@@ -315,7 +315,7 @@ class LoanTest extends TestCase
     {
         // Mudança de propósito: antes respondiam 200 com o corpo vazio, porque os métodos eram vazios.
         // O empréstimo existe, para mostrar que a rota sumiu, e não que o registro falta.
-        $log = Logs::factory()->create();
+        $log = Loan::factory()->create();
 
         $this->ajax()->{$method}(str_replace('{id}', (string) $log->id, $uri))->assertNotFound();
     }
@@ -351,12 +351,12 @@ class LoanTest extends TestCase
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
         $book = Books::factory()->create(['title' => 'Dom Casmurro']);
         $copy = Issue::factory()->unavailable()->create(['book_id' => $book->book_id]);
-        $log = Logs::factory()->create([
+        $log = Loan::factory()->create([
             'book_issue_id' => $copy->issue_id,
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
         ]);
-        $returned = Logs::factory()->create(['student_id' => $student->student_id, 'return_time' => (string) time()]);
+        $returned = Loan::factory()->create(['student_id' => $student->student_id, 'return_time' => (string) time()]);
 
         $response = $this->get('/currently-issued')
             ->assertOk()
@@ -372,9 +372,9 @@ class LoanTest extends TestCase
     {
         $this->withoutVite();
         $student = $this->student();
-        $old = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-10-01 12:00:00 UTC')]);
-        $new = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-12-01 12:00:00 UTC')]);
-        $middle = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-11-01 12:00:00 UTC')]);
+        $old = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-10-01 12:00:00 UTC')]);
+        $new = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-12-01 12:00:00 UTC')]);
+        $middle = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-11-01 12:00:00 UTC')]);
 
         $response = $this->get('/currently-issued')
             ->assertOk()
@@ -391,7 +391,7 @@ class LoanTest extends TestCase
         // A8: antes era erro 500 ao montar o nome de um estudante apagado; a célula fica vazia.
         $this->withoutVite();
         $student = $this->student();
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
         Student::whereKey($student->student_id)->delete();
 
         $this->get('/currently-issued')
@@ -403,8 +403,8 @@ class LoanTest extends TestCase
     {
         $this->withoutVite();
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
-        $withoutBook = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000002']);
-        $withoutCopy = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000001']);
+        $withoutBook = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000002']);
+        $withoutCopy = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000001']);
         Books::whereKey(Issue::find($withoutBook->book_issue_id)->book_id)->delete();
         Issue::whereKey($withoutCopy->book_issue_id)->delete();
 
@@ -427,11 +427,11 @@ class LoanTest extends TestCase
             return count(DB::getQueryLog());
         };
 
-        Logs::factory()->create(['student_id' => $this->student()->student_id]);
+        Loan::factory()->create(['student_id' => $this->student()->student_id]);
         $withOneLoan = $queries();
 
         foreach (range(1, 4) as $i) {
-            Logs::factory()->create(['student_id' => $this->student()->student_id]);
+            Loan::factory()->create(['student_id' => $this->student()->student_id]);
         }
 
         $this->assertSame($withOneLoan, $queries());
@@ -441,7 +441,7 @@ class LoanTest extends TestCase
     {
         $this->withoutVite();
         $student = $this->student();
-        $logs = Logs::factory()->count(21)
+        $logs = Loan::factory()->count(21)
             ->sequence(fn ($sequence) => ['issued_at' => (string) (1700000000 - $sequence->index)])
             ->create(['student_id' => $student->student_id]);
 
@@ -461,7 +461,7 @@ class LoanTest extends TestCase
         // Empréstimos do mesmo segundo: o id desempata, e nenhum some nem se repete entre as páginas.
         $this->withoutVite();
         $student = $this->student();
-        $logs = Logs::factory()->count(21)->create(['student_id' => $student->student_id, 'issued_at' => '1700000000']);
+        $logs = Loan::factory()->count(21)->create(['student_id' => $student->student_id, 'issued_at' => '1700000000']);
 
         $newestFirst = $logs->reverse()->pluck('id');
         $this->assertSame($newestFirst->take(20)->all(), $this->listedIds($this->get('/currently-issued')->assertOk()));
@@ -471,7 +471,7 @@ class LoanTest extends TestCase
     public function test_currently_issued_page_with_malformed_or_out_of_range_page_does_not_fail(): void
     {
         $this->withoutVite();
-        $log = Logs::factory()->create(['student_id' => $this->student()->student_id]);
+        $log = Loan::factory()->create(['student_id' => $this->student()->student_id]);
 
         foreach (['page[]=2', 'page=abc', 'page=-1', 'page=0', 'page=1.5'] as $query) {
             $response = $this->get('/currently-issued?'.$query)
@@ -573,7 +573,7 @@ class LoanTest extends TestCase
     {
         $this->withoutVite();
         $student = $this->student(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         $page = $this->followingRedirects()
             ->returnCopy(['bookID' => $log->book_issue_id])

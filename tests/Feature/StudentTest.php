@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Books;
 use App\Models\Branch;
 use App\Models\Issue;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -161,7 +161,7 @@ class StudentTest extends TestCase
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['books_issued' => 1]);
         $book = Books::factory()->create(['title' => 'Dom Casmurro']);
-        $log = Logs::factory()->create([
+        $log = Loan::factory()->create([
             'book_issue_id' => Issue::factory()->unavailable()->create(['book_id' => $book->book_id])->issue_id,
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
@@ -183,7 +183,7 @@ class StudentTest extends TestCase
         // Antes o teste travava a ordem das chaves do JSON; agora trava a ordem da ficha.
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '1001', 'books_issued' => 1]);
-        Logs::factory()->create(['student_id' => $student->student_id]);
+        Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->studentPage($student)->assertSeeInOrder([
             'Student Details', 'Student ID</dt>', '<dd>'.$student->student_id.'</dd>', 'Name of Student</dt>', '<dd>Ana Souza</dd>',
@@ -197,7 +197,7 @@ class StudentTest extends TestCase
         // Herdado do legado: o limite continua sendo o books_issued.
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['books_issued' => 2]);
-        Logs::factory()->count(3)->create(['student_id' => $student->student_id]);
+        Loan::factory()->count(3)->create(['student_id' => $student->student_id]);
 
         $html = $this->studentPage($student)->getContent();
 
@@ -210,16 +210,16 @@ class StudentTest extends TestCase
         // e ordenava por created_at, sempre nulo. Este teste trava o contrário.
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['books_issued' => 2]);
-        $returned = Logs::factory()->create([
+        $returned = Loan::factory()->create([
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-01 12:00:00 UTC'),
             'return_time' => (string) strtotime('2026-11-05 12:00:00 UTC'),
         ]);
-        $older = Logs::factory()->create([
+        $older = Loan::factory()->create([
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-10 12:00:00 UTC'),
         ]);
-        $newer = Logs::factory()->create([
+        $newer = Loan::factory()->create([
             'student_id' => $student->student_id,
             'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
         ]);
@@ -248,7 +248,7 @@ class StudentTest extends TestCase
     {
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['books_issued' => 0]);
-        Logs::factory()->create(['student_id' => $student->student_id]);
+        Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->studentPage($student)
             ->assertSeeInOrder(['Number of Books Issued</dt>', '<dd>0</dd>'], false)
