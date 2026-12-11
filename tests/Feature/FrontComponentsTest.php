@@ -83,6 +83,46 @@ class FrontComponentsTest extends TestCase
             ->assertDontSee('value=', false);
     }
 
+    public function test_field_reads_the_error_from_the_given_bag(): void
+    {
+        // C10: dois formulários na mesma tela com o mesmo nome de campo, cada um com seu error bag.
+        $this->withViewErrors(['data.bookID' => 'The Book ID field must be an integer.'], 'return');
+
+        $this->blade('<x-field name="data[bookID]" id="return-book-id" label="Book ID" bag="return" />')
+            ->assertSee('<p id="return-book-id-error" class="text-error">The Book ID field must be an integer.</p>', false)
+            ->assertSee('aria-describedby="return-book-id-error"', false);
+
+        $this->blade('<x-field name="data[bookID]" id="issue-book-id" label="Book ID" bag="issue" />')
+            ->assertDontSee('text-error', false)
+            ->assertDontSee('aria-invalid', false);
+
+        $this->blade('<x-field name="data[bookID]" label="Book ID" />')
+            ->assertDontSee('text-error', false);
+    }
+
+    public function test_field_can_ignore_the_old_input(): void
+    {
+        $this->withViewErrors([]);
+        $this->flashOldInput(['data' => ['bookID' => '7']]);
+
+        $this->blade('<x-field name="data[bookID]" label="Book ID" :keep-old="false" />')
+            ->assertSee('value=""', false)
+            ->assertDontSee('value="7"', false);
+
+        $this->blade('<x-field name="data[bookID]" label="Book ID" />')
+            ->assertSee('value="7"', false);
+    }
+
+    public function test_field_with_a_list_as_old_input_renders_empty(): void
+    {
+        // Um POST forjado com data[bookID][]=1 não pode quebrar a página que mostra o erro.
+        $this->withViewErrors([]);
+        $this->flashOldInput(['data' => ['bookID' => ['1']]]);
+
+        $this->blade('<x-field name="data[bookID]" label="Book ID" />')
+            ->assertSee('value=""', false);
+    }
+
     public function test_select_renders_label_and_options_without_a_selected_one(): void
     {
         $this->withViewErrors([]);

@@ -13,9 +13,8 @@ class FrontendLibrariesTest extends TestCase
     public static function pages(): array
     {
         return [
+            // As outras telas já usam o layout novo; a página inicial segue no antigo do painel.
             'layout do painel' => ['/', true],
-            // As telas de visitante já usam o layout novo; a de empréstimo e devolução segue no antigo do painel.
-            'empréstimo e devolução' => ['/issue-return', true],
         ];
     }
 
