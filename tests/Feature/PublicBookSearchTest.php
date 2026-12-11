@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\BookCategory;
 use App\Models\Books;
-use App\Models\Categories;
 use App\Models\Issue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -40,7 +40,7 @@ class PublicBookSearchTest extends TestCase
 
     public function test_search_lists_books_by_title_or_author_with_category_and_availability(): void
     {
-        $category = Categories::factory()->create(['category' => 'Romance']);
+        $category = BookCategory::factory()->create(['category' => 'Romance']);
         $byTitle = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
         $byAuthor = Books::factory()->create(['title' => 'Ubirajara', 'author' => 'José de Iracema', 'category_id' => $category->id]);
         Books::factory()->create(['title' => 'Dom Casmurro', 'author' => 'Machado']);

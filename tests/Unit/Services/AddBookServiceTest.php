@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Services;
 
+use App\Models\BookCategory;
 use App\Models\Books;
-use App\Models\Categories;
 use App\Models\Issue;
 use App\Models\User;
 use App\Services\AddBookService;
@@ -20,7 +20,7 @@ class AddBookServiceTest extends TestCase
             'title' => 'Refatoracao',
             'author' => 'Martin Fowler',
             'description' => 'Melhorando o design de codigo existente',
-            'category' => Categories::factory()->create()->id,
+            'category' => BookCategory::factory()->create()->id,
             'number' => 3,
         ], $overrides);
     }

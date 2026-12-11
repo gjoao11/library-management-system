@@ -31,7 +31,7 @@ class Books extends Model
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Categories::class, 'category_id', 'id');
+        return $this->belongsTo(BookCategory::class, 'category_id', 'id');
     }
 
     // Busca por título ou autor (página inicial e busca pública).

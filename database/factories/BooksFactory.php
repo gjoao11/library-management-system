@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\BookCategory;
 use App\Models\Books;
-use App\Models\Categories;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -21,7 +21,7 @@ class BooksFactory extends Factory
             'title' => fake()->sentence(3),
             'author' => fake()->name(),
             'description' => fake()->sentence(),
-            'category_id' => Categories::factory(),
+            'category_id' => BookCategory::factory(),
             'added_by' => User::factory(),
         ];
     }
