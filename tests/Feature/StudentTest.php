@@ -34,33 +34,55 @@ class StudentTest extends TestCase
             ->assertJsonMissingPath('0.email_id');
     }
 
-    public function test_create_lists_only_approved_students(): void
+    public function test_registered_students_page_lists_only_approved_students(): void
     {
-        // GET /student/create é uma listagem, não um formulário.
+        // C7: a lista sai pronta do servidor em /registered-students, não mais do GET /student/create.
+        $this->withoutVite();
         $this->actingAsLibrarian();
-        $approved = Student::factory()->create();
-        Student::factory()->pending()->create();
-        Student::factory()->rejected()->create();
+        $branch = Branch::factory()->create(['branch' => 'SI']);
+        $category = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $approved = Student::factory()->create([
+            'first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '12', 'branch' => $branch->id,
+            'category' => $category->cat_id, 'year' => 2024, 'email_id' => 'ana@example.com', 'books_issued' => 2,
+        ]);
+        Student::factory()->pending()->create(['first_name' => 'Pendente']);
+        Student::factory()->rejected()->create(['first_name' => 'Rejeitado']);
 
-        $this->ajax()->get('/student/create')
+        $this->get('/registered-students')
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.student_id', $approved->student_id)
-            ->assertJsonPath('0.email_id', $approved->email_id)
-            ->assertJsonPath('0.books_issued', 0);
+            ->assertSeeInOrder([
+                '<td>'.$approved->student_id.'</td>', '<td>Ana</td>', '<td>Souza</td>', '<td>12/SI/24</td>',
+                '<td>SI</td>', '<td>Graduacao</td>', '<td>ana@example.com</td>', '<td>2</td>',
+            ], false)
+            ->assertDontSee('Pendente')
+            ->assertDontSee('Rejeitado');
     }
 
-    public function test_listing_filters_by_branch(): void
+    public function test_registered_students_page_filters_by_branch(): void
     {
+        $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create();
-        $inBranch = Student::factory()->create(['branch' => $branch->id]);
+        $inBranch = Student::factory()->create(['branch' => $branch->id, 'first_name' => 'Nocurso']);
+        Student::factory()->create(['first_name' => 'Outrocurso']);
+
+        $this->get('/registered-students?branch='.$branch->id)
+            ->assertOk()
+            ->assertSee('<option value="'.$branch->id.'" selected>', false)
+            ->assertSee('<td>'.$inBranch->student_id.'</td>', false)
+            ->assertSee('Nocurso')
+            ->assertDontSee('Outrocurso');
+    }
+
+    public function test_approved_students_json_list_is_gone(): void
+    {
+        // C7: sem a rota student.create, "create" cai no show como um id que não existe.
+        $this->actingAsLibrarian();
         Student::factory()->create();
 
-        $this->ajax()->get('/student/create?branch='.$branch->id)
-            ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.student_id', $inBranch->student_id);
+        $this->ajax()->get('/student/create')
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Invalid Student ID']);
     }
 
     public function test_pending_listing_filters_by_branch(): void

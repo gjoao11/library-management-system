@@ -1,4 +1,4 @@
-{{-- Filtros das listagens de estudantes (aprovação e aprovados). Os ids são lidos por script.student-list.js. --}}
+{{-- Filtros da listagem de aprovação. Os ids são lidos por script.student-list.js. --}}
 <div class="controls">
     <select class="span3" id="branch_select">
         <option value="0">All Branches</option>
