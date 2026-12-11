@@ -1,48 +1,34 @@
-@extends('layout.index')
+<x-layouts.panel title="Automated Library Management System">
+    <section class="card card-border bg-base-100">
+        <form class="card-body" action="{{ route('all-books') }}" method="GET" x-data>
+            <h1 class="card-title">Books available to Students</h1>
 
-@section('content')
-<div class="content">
-    <div class="module">
-        <div class="module-head">
-            <h3>Books available to Students</h3>
-        </div>
-        <div class="module-body">
-            <div class="controls">
-                <select class="" id="category_fill">
-                    @foreach($categories_list as $category)
-                        <option value="{{ $category->id }}">{{ $category->category }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <table class="table table-striped table-bordered table-condensed">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Book Title</th>
-                        <th>Author</th>
-                        <th>Description</th>
-                        <th>Category</th>
-                        <th>Available</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody id="all-books">
-                    <tr class="text-center">
-                        <td colspan="99">Loading...</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-@stop
+            {{-- Trocar a categoria recarrega a lista, como na tela antiga; sem JavaScript, vale o botão. --}}
+            <x-select name="category_id" label="Category" :options="$categories_list->pluck('category', 'id')" :value="$category?->id" class="max-w-xs" x-on:change="$el.form.submit()" />
 
-@section('custom_bottom_script')
-<script type="text/javascript">
-    var categories_list = @json($categories_list);
-</script>
-<script type="text/javascript" src="{{ asset('static/custom/js/script.addbook.js') }}"></script>
-<script type="text/template" id="allbooks_show">
-    @include('underscore.allbooks_show')
-</script>
-@stop
+            <noscript>
+                <div class="card-actions mt-2">
+                    <x-button>Filter</x-button>
+                </div>
+            </noscript>
+        </form>
+    </section>
+
+    @php($categories = $categories_list->pluck('category', 'id'))
+
+    <x-table :headers="['ID', 'Book Title', 'Author', 'Description', 'Category', 'Available', 'Total']" empty="No Books in this category">
+        @foreach ($books as $book)
+            <tr>
+                <td>{{ $book->book_id }}</td>
+                <td>{{ $book->title }}</td>
+                <td>{{ $book->author }}</td>
+                <td>{{ $book->description }}</td>
+                <td>{{ $categories[$book->category_id] ?? '' }}</td>
+                <td><span class="badge badge-success">{{ $book->available }}</span></td>
+                <td><span class="badge badge-neutral">{{ $book->total_books }}</span></td>
+            </tr>
+        @endforeach
+    </x-table>
+
+    <x-pagination :paginator="$books" />
+</x-layouts.panel>

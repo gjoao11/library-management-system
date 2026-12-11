@@ -61,7 +61,7 @@ class RouteAccessTest extends TestCase
     #[DataProvider('authenticatedPages')]
     public function test_authenticated_page_is_shown_to_signed_in_users(string $uri): void
     {
-        // O cadastro de livros já usa o layout novo, e o job de testes do CI não roda o build do Vite.
+        // O cadastro e a lista de livros já usam o layout novo, e o job de testes do CI não roda o build do Vite.
         $this->withoutVite();
         $this->actingAsLibrarian();
 
@@ -73,9 +73,10 @@ class RouteAccessTest extends TestCase
         $this->ajax()->get('/issue-log')->assertUnauthorized();
     }
 
-    public function test_books_resource_is_public(): void
+    public function test_books_json_list_is_gone(): void
     {
-        $this->ajax()->get('/books')->assertOk();
+        // C6: a lista de livros é montada no servidor em /all-books; o GET /books público saiu.
+        $this->ajax()->get('/books')->assertMethodNotAllowed();
     }
 
     public function test_public_book_search_is_shown_to_visitors(): void

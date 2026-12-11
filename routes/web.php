@@ -43,9 +43,6 @@ Route::middleware('guest')->group(function () {
 // Busca pública de livros: aberta a visitantes e ao bibliotecário logado
 Route::get('/book', [BooksController::class, 'searchBook'])->name('search-book');
 
-// Listagem do catálogo, pública. A busca (show) fica no fim do arquivo.
-Route::resource('books', BooksController::class)->only(['index']);
-
 // Authenticated group
 Route::middleware('auth')->group(function () {
 

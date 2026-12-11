@@ -76,7 +76,7 @@ class PanelLayoutTest extends TestCase
 
     public function test_menu_item_is_marked_by_its_extra_route_patterns(): void
     {
-        $route = Route::getRoutes()->getByName('books.index');
+        $route = Route::getRoutes()->getByName('books.edit');
         request()->setRouteResolver(fn () => $route);
 
         $this->blade('<x-panel-menu />')
