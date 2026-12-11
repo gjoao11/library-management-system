@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
 use App\Models\Books;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Services\IssueBookService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +59,7 @@ class LogController extends BaseController
     public function renderLogs()
     {
         // Logs, exemplares e estudantes em 3 consultas, e os livros numa quarta, sem o N+1 do legado.
-        $logs = Logs::with(['issue', 'student'])
+        $logs = Loan::with(['issue', 'student'])
             ->where('return_time', '=', 0)
             ->orderBy('issued_at', 'DESC')
             // Desempate para empréstimos do mesmo segundo não pularem nem repetirem entre as páginas.

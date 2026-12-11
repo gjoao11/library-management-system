@@ -30,6 +30,6 @@ class Issue extends Model
     // Empréstimo em aberto: return_time 0 quer dizer "não devolvido".
     public function currentLoan(): HasOne
     {
-        return $this->hasOne(Logs::class, 'book_issue_id', 'issue_id')->where('return_time', 0);
+        return $this->hasOne(Loan::class, 'book_issue_id', 'issue_id')->where('return_time', 0);
     }
 }

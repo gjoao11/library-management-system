@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
 use App\Models\Issue;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use Illuminate\Support\Facades\Auth;
@@ -66,7 +66,7 @@ class IssueBookService
     public function returnCopy(int $issueId): void
     {
         DB::transaction(function () use ($issueId) {
-            $log = Logs::where([
+            $log = Loan::where([
                 'book_issue_id' => $issueId,
                 'return_time' => 0,
             ])->lockForUpdate()->first();

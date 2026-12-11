@@ -5,7 +5,7 @@ namespace Tests\Unit\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\DomainNotFoundException;
 use App\Models\Issue;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategories;
 use App\Services\IssueBookService;
@@ -125,7 +125,7 @@ class IssueBookServiceTest extends TestCase
     public function test_returns_lent_copy(): void
     {
         $student = Student::factory()->create(['books_issued' => 1]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         (new IssueBookService)->returnCopy($log->book_issue_id);
 

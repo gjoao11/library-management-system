@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Issue;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  *
  * @extends Factory<Logs>
  */
-class LogsFactory extends Factory
+class LoanFactory extends Factory
 {
     public function definition(): array
     {
