@@ -106,14 +106,85 @@ class StudentPagesTest extends TestCase
             ->assertDontSee('student-status', false);
     }
 
+    // C3: o cadastro saiu do layout antigo das contas para o x-layouts.guest.
+    public function test_registration_form_uses_the_new_layout_with_the_same_fields_and_texts(): void
+    {
+        $this->withoutVite();
+        $branch = Branch::factory()->create(['branch' => 'SI']);
+        $category = StudentCategories::factory()->create(['category' => 'Graduacao']);
+
+        $this->get('/student-registration')
+            ->assertOk()
+            ->assertSee('<title>Automated Library Management System</title>', false)
+            ->assertSee('Student Registration Form')
+            ->assertSee('action="'.route('student-registration-post').'" method="POST"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSeeInOrder([
+                'name="first"', 'placeholder="First Name"',
+                'name="last"', 'placeholder="Last Name"',
+                'type="number"', 'name="rollnumber"', 'placeholder="Roll number"',
+                'name="branch"', '<option value="'.$branch->id.'"', '>SI</option>',
+                'type="number"', 'name="year"', 'placeholder="Year"',
+                'type="email"', 'name="email"', 'placeholder="Email ID"',
+                'name="category"', '<option value="'.$category->cat_id.'"', '>Graduacao</option>',
+            ], false)
+            ->assertSee('>Register for Library</button>', false)
+            ->assertSee('href="'.route('account-sign-in').'"', false)
+            ->assertSee('Go Back!')
+            ->assertDontSee('static/scripts/jquery', false)
+            ->assertDontSee('role="alert"', false);
+    }
+
+    public function test_registration_shows_the_success_alert_on_the_form(): void
+    {
+        $this->withoutVite();
+        $branch = Branch::factory()->create();
+        $category = StudentCategories::factory()->create();
+
+        $this->followingRedirects()
+            ->post('/student-registration', [
+                'first' => 'Ana',
+                'last' => 'Souza',
+                'rollnumber' => '1001',
+                'branch' => $branch->id,
+                'year' => '2024',
+                'email' => 'ana@example.com',
+                'category' => $category->cat_id,
+            ])
+            ->assertOk()
+            ->assertSee('class="alert alert-success"', false)
+            ->assertSee('Your request has been raised, you will be soon approved!')
+            ->assertDontSee('value="Ana"', false);
+    }
+
+    public function test_invalid_registration_shows_the_errors_under_the_fields_with_the_typed_input(): void
+    {
+        $this->withoutVite();
+
+        $this->followingRedirects()
+            ->post('/student-registration', ['last' => 'Souza', 'email' => 'ana@example.com'])
+            ->assertOk()
+            ->assertSee('<p id="first-error" class="text-error">The first field is required.</p>', false)
+            ->assertSee('<p id="rollnumber-error" class="text-error">The rollnumber field is required.</p>', false)
+            ->assertSee('<p id="branch-error" class="text-error">The branch field is required.</p>', false)
+            ->assertSee('<p id="year-error" class="text-error">The year field is required.</p>', false)
+            ->assertSee('<p id="category-error" class="text-error">The category field is required.</p>', false)
+            ->assertSee('value="Souza"', false)
+            ->assertSee('value="ana@example.com"', false)
+            ->assertDontSee('last-error', false)
+            ->assertDontSee('email-error', false)
+            ->assertDontSee('role="alert"', false);
+    }
+
     public function test_registration_form_starts_without_a_selected_branch_or_category(): void
     {
+        $this->withoutVite();
         Branch::factory()->count(2)->create();
         StudentCategories::factory()->count(2)->create();
 
         $this->get('/student-registration')
             ->assertOk()
-            ->assertSee('<select class="span4" style="margin-bottom: 0;" name="category">', false)
+            ->assertSee('<select id="category" name="category" class="select w-full">', false)
             ->assertSee('<option value="', false)
             ->assertDontSee('selected', false);
     }
@@ -121,6 +192,7 @@ class StudentPagesTest extends TestCase
     public function test_registration_form_keeps_the_chosen_branch_and_category_after_an_error(): void
     {
         // Mudança de propósito (M1): antes os dois selects voltavam para a primeira opção.
+        $this->withoutVite();
         $branches = Branch::factory()->count(3)->create();
         $categories = StudentCategories::factory()->count(3)->create();
 
