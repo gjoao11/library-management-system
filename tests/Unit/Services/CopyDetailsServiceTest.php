@@ -9,7 +9,7 @@ use App\Models\Categories;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use App\Services\CopyDetailsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -41,7 +41,7 @@ class CopyDetailsServiceTest extends TestCase
             'roll_num' => '1001',
             'year' => 2024,
             'branch' => Branch::factory()->create(['branch' => 'ADS'])->id,
-            'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
+            'category' => StudentCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
 

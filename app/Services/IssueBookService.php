@@ -7,7 +7,7 @@ use App\Exceptions\DomainNotFoundException;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +26,7 @@ class IssueBookService
             }
 
             // Guard: limite da categoria não excedido
-            $category = StudentCategories::find($student->category);
+            $category = StudentCategory::find($student->category);
             if (! $category) {
                 throw new DomainNotFoundException('Invalid Student Category');
             }

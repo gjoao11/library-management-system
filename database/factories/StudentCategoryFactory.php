@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Models\StudentCategories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -11,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  *
  * @extends Factory<StudentCategories>
  */
-class StudentCategoriesFactory extends Factory
+class StudentCategoryFactory extends Factory
 {
     public function definition(): array
     {

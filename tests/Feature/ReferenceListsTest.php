@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Categories;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -56,8 +56,8 @@ class ReferenceListsTest extends TestCase
         $this->withoutVite();
         $firstBranch = Branch::factory()->create(['branch' => 'SI']);
         $secondBranch = Branch::factory()->create(['branch' => 'ADS']);
-        $firstCategory = StudentCategories::factory()->create(['category' => 'Pos']);
-        $secondCategory = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $firstCategory = StudentCategory::factory()->create(['category' => 'Pos']);
+        $secondCategory = StudentCategory::factory()->create(['category' => 'Graduacao']);
         if ($signedIn) {
             $this->actingAsLibrarian();
         }

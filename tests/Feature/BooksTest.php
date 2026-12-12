@@ -8,7 +8,7 @@ use App\Models\Categories;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -443,7 +443,7 @@ class BooksTest extends TestCase
             'roll_num' => '1001',
             'year' => 2024,
             'branch' => Branch::factory()->create(['id' => 1, 'branch' => 'ADS'])->id,
-            'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
+            'category' => StudentCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
         $log = Logs::factory()->create(['student_id' => $student->student_id]);
 

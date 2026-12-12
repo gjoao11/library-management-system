@@ -7,7 +7,7 @@ use App\Models\Branch;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
-use App\Models\StudentCategories;
+use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -26,7 +26,7 @@ class StudentTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create(['branch' => 'SI']);
-        $category = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $category = StudentCategory::factory()->create(['category' => 'Graduacao']);
         $pending = Student::factory()->pending()->create([
             'first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '12', 'branch' => $branch->id,
             'category' => $category->cat_id, 'year' => 2024, 'email_id' => 'ana@example.com',
@@ -51,7 +51,7 @@ class StudentTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create(['branch' => 'SI']);
-        $category = StudentCategories::factory()->create(['category' => 'Graduacao']);
+        $category = StudentCategory::factory()->create(['category' => 'Graduacao']);
         $approved = Student::factory()->create([
             'first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '12', 'branch' => $branch->id,
             'category' => $category->cat_id, 'year' => 2024, 'email_id' => 'ana@example.com', 'books_issued' => 2,
@@ -136,7 +136,7 @@ class StudentTest extends TestCase
             'roll_num' => '1001',
             'year' => 2025,
             'branch' => Branch::factory()->create(['id' => 1, 'branch' => 'SI'])->id,
-            'category' => StudentCategories::factory()->create(['category' => 'Graduacao'])->cat_id,
+            'category' => StudentCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
 
         $this->studentPage($student)
@@ -237,7 +237,7 @@ class StudentTest extends TestCase
         // A8: antes era erro 500 ao ler o nome de uma relação nula; os nomes ficam em branco.
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['approved' => 0, 'roll_num' => '1001']);
-        StudentCategories::whereKey($student->category)->delete();
+        StudentCategory::whereKey($student->category)->delete();
 
         $this->studentPage($student)
             ->assertSee('<dd></dd>', false)
@@ -420,7 +420,7 @@ class StudentTest extends TestCase
     public function test_public_registration_creates_pending_student(): void
     {
         $branch = Branch::factory()->create();
-        $category = StudentCategories::factory()->create();
+        $category = StudentCategory::factory()->create();
 
         $this->post('/student-registration', [
             'first' => 'Ana',
