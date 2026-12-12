@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Issue;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -18,7 +18,7 @@ class IssueFactory extends Factory
     public function definition(): array
     {
         return [
-            'book_id' => Books::factory(),
+            'book_id' => Book::factory(),
             'available_status' => 1,
             'added_by' => User::factory(),
         ];

@@ -2,16 +2,16 @@
 
 namespace App\Services;
 
-use App\Models\Books;
+use App\Models\Book;
 use Illuminate\Support\Facades\DB;
 
 class AddBookService
 {
     /** @param  array{title: string, author: string, description: string, category: int, number: int}  $data */
-    public function add(array $data, int $userId): Books
+    public function add(array $data, int $userId): Book
     {
         return DB::transaction(function () use ($data, $userId) {
-            $book = Books::create([
+            $book = Book::create([
                 'title' => $data['title'],
                 'author' => $data['author'],
                 'description' => $data['description'],

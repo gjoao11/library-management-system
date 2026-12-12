@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Categories;
 use App\Models\Issue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,7 +22,7 @@ class PublicBookSearchTest extends TestCase
 
     public function test_page_shows_only_the_form_without_a_search(): void
     {
-        Books::factory()->create(['title' => 'Iracema']);
+        Book::factory()->create(['title' => 'Iracema']);
 
         $this->get('/book')
             ->assertOk()
@@ -41,9 +41,9 @@ class PublicBookSearchTest extends TestCase
     public function test_search_lists_books_by_title_or_author_with_category_and_availability(): void
     {
         $category = Categories::factory()->create(['category' => 'Romance']);
-        $byTitle = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
-        $byAuthor = Books::factory()->create(['title' => 'Ubirajara', 'author' => 'José de Iracema', 'category_id' => $category->id]);
-        Books::factory()->create(['title' => 'Dom Casmurro', 'author' => 'Machado']);
+        $byTitle = Book::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
+        $byAuthor = Book::factory()->create(['title' => 'Ubirajara', 'author' => 'José de Iracema', 'category_id' => $category->id]);
+        Book::factory()->create(['title' => 'Dom Casmurro', 'author' => 'Machado']);
         Issue::factory()->create(['book_id' => $byTitle->book_id]);
         Issue::factory()->unavailable()->create(['book_id' => $byAuthor->book_id]);
 
@@ -60,7 +60,7 @@ class PublicBookSearchTest extends TestCase
 
     public function test_blank_or_non_text_search_shows_only_the_form(): void
     {
-        Books::factory()->create(['title' => 'Iracema']);
+        Book::factory()->create(['title' => 'Iracema']);
 
         $this->get('/book?search=%20%20%20')
             ->assertOk()
@@ -81,7 +81,7 @@ class PublicBookSearchTest extends TestCase
 
     public function test_search_accepts_terms_with_a_slash(): void
     {
-        Books::factory()->create(['title' => 'Entrada/Saída']);
+        Book::factory()->create(['title' => 'Entrada/Saída']);
 
         $this->get('/book?search='.urlencode('Entrada/Saída'))
             ->assertOk()
@@ -90,7 +90,7 @@ class PublicBookSearchTest extends TestCase
 
     public function test_results_are_paginated_keeping_the_search(): void
     {
-        Books::factory()->count(21)->create(['title' => 'Iracema']);
+        Book::factory()->count(21)->create(['title' => 'Iracema']);
 
         $this->get('/book?search=Iracema')
             ->assertOk()
@@ -98,6 +98,6 @@ class PublicBookSearchTest extends TestCase
 
         $this->get('/book?search=Iracema&page=2')
             ->assertOk()
-            ->assertSee('<td>'.Books::orderByDesc('book_id')->value('book_id').'</td>', false);
+            ->assertSee('<td>'.Book::orderByDesc('book_id')->value('book_id').'</td>', false);
     }
 }

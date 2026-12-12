@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Branch;
 use App\Models\Categories;
 use App\Models\Issue;
@@ -24,7 +24,7 @@ class BooksTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $category = Categories::factory()->create(['category' => 'Romance']);
-        $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
+        $book = Book::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'description' => 'Lenda do Ceará', 'category_id' => $category->id]);
         Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
         Issue::factory()->unavailable()->create(['book_id' => $book->book_id]);
 
@@ -57,11 +57,11 @@ class BooksTest extends TestCase
             return count(DB::getQueryLog());
         };
 
-        $book = Books::factory()->create(['category_id' => $category->id]);
+        $book = Book::factory()->create(['category_id' => $category->id]);
         Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
         $withOneBook = $queries();
 
-        foreach (Books::factory()->count(4)->create(['category_id' => $category->id]) as $book) {
+        foreach (Book::factory()->count(4)->create(['category_id' => $category->id]) as $book) {
             Issue::factory()->count(2)->create(['book_id' => $book->book_id]);
         }
 
@@ -74,8 +74,8 @@ class BooksTest extends TestCase
         $this->actingAsLibrarian();
         Categories::factory()->create(['category' => 'Computacao']);
         $romance = Categories::factory()->create(['category' => 'Romance']);
-        $inCategory = Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
-        Books::factory()->create(['title' => 'Algoritmos']);
+        $inCategory = Book::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
+        Book::factory()->create(['title' => 'Algoritmos']);
 
         $this->get('/all-books?category_id='.$romance->id)
             ->assertOk()
@@ -92,8 +92,8 @@ class BooksTest extends TestCase
         $this->actingAsLibrarian();
         $computacao = Categories::factory()->create(['category' => 'Computacao']);
         $romance = Categories::factory()->create(['category' => 'Romance']);
-        Books::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
-        Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
+        Book::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
+        Book::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
 
         foreach (['/all-books', '/all-books?category_id='] as $uri) {
             $this->get($uri)
@@ -114,8 +114,8 @@ class BooksTest extends TestCase
         $this->actingAsLibrarian();
         $computacao = Categories::factory()->create(['category' => 'Computacao']);
         $romance = Categories::factory()->create(['category' => 'Romance']);
-        Books::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
-        Books::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
+        Book::factory()->create(['title' => 'Algoritmos', 'category_id' => $computacao->id]);
+        Book::factory()->create(['title' => 'Iracema', 'category_id' => $romance->id]);
 
         foreach (['category_id[]='.$romance->id, 'category_id=999', 'category_id=abc', 'category_id='.$romance->id.'abc'] as $query) {
             $this->get('/all-books?'.$query)
@@ -131,7 +131,7 @@ class BooksTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $empty = Categories::factory()->create(['category' => 'Poesia']);
-        Books::factory()->create(['title' => 'Iracema']);
+        Book::factory()->create(['title' => 'Iracema']);
 
         $this->get('/all-books?category_id='.$empty->id)
             ->assertOk()
@@ -157,7 +157,7 @@ class BooksTest extends TestCase
         $this->actingAsLibrarian();
         Categories::factory()->create(['category' => 'Computacao']);
         $romance = Categories::factory()->create(['category' => 'Romance']);
-        $books = Books::factory()->count(21)->create(['category_id' => $romance->id]);
+        $books = Book::factory()->count(21)->create(['category_id' => $romance->id]);
         $last = $books->last();
 
         $this->get('/all-books?category_id='.$romance->id)
@@ -178,13 +178,13 @@ class BooksTest extends TestCase
         // C11: a busca da página inicial monta a tabela no servidor, no lugar do JSON do GET /books/{termo}.
         $this->withoutVite();
         $this->actingAsLibrarian();
-        $available = Books::factory()->create(['title' => 'Refatoracao', 'author' => 'Martin Fowler']);
+        $available = Book::factory()->create(['title' => 'Refatoracao', 'author' => 'Martin Fowler']);
         Issue::factory()->create(['book_id' => $available->book_id]);
 
-        $lent = Books::factory()->create(['title' => 'Outro livro', 'author' => 'Fowler Junior']);
+        $lent = Book::factory()->create(['title' => 'Outro livro', 'author' => 'Fowler Junior']);
         Issue::factory()->unavailable()->create(['book_id' => $lent->book_id]);
 
-        Books::factory()->create(['title' => 'Sem relacao', 'author' => 'Ninguem']);
+        Book::factory()->create(['title' => 'Sem relacao', 'author' => 'Ninguem']);
 
         $this->get('/?book=fowler')
             ->assertOk()
@@ -213,8 +213,8 @@ class BooksTest extends TestCase
     {
         $this->withoutVite();
         $this->actingAsLibrarian();
-        Books::factory()->create(['title' => $title]);
-        Books::factory()->create(['title' => 'Sem relacao']);
+        Book::factory()->create(['title' => $title]);
+        Book::factory()->create(['title' => 'Sem relacao']);
 
         $this->get('/?book='.rawurlencode($term))
             ->assertOk()
@@ -226,7 +226,7 @@ class BooksTest extends TestCase
     {
         // C11: GET /books/{termo} e GET /books/{id}/edit saíram; a página inicial monta tudo no servidor.
         $this->actingAsLibrarian();
-        Books::factory()->create(['title' => 'Livro/edit']);
+        Book::factory()->create(['title' => 'Livro/edit']);
         $copy = Issue::factory()->create();
 
         $this->ajax()->get('/books/fowler')->assertNotFound();
@@ -255,7 +255,7 @@ class BooksTest extends TestCase
         ]))->assertRedirect('/add-books')
             ->assertSessionHas('global', 'Books Added successfully to Database');
 
-        $book = Books::where('title', 'Codigo Limpo')->firstOrFail();
+        $book = Book::where('title', 'Codigo Limpo')->firstOrFail();
         $this->assertSame($user->id, $book->added_by);
         $this->assertSame(3, Issue::where('book_id', $book->book_id)->where('available_status', 1)->count());
     }
@@ -417,7 +417,7 @@ class BooksTest extends TestCase
         // C11: os detalhes do exemplar saem em /?issue=..., no lugar do JSON do GET /books/{id}/edit.
         $this->withoutVite();
         $category = Categories::factory()->create(['category' => 'Computacao']);
-        $book = Books::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'category_id' => $category->id]);
+        $book = Book::factory()->create(['title' => 'Iracema', 'author' => 'Alencar', 'category_id' => $category->id]);
         $issue = Issue::factory()->create(['book_id' => $book->book_id]);
 
         $this->actingAsLibrarian();
@@ -479,7 +479,7 @@ class BooksTest extends TestCase
     {
         // create, update e destroy eram métodos vazios que respondiam 200; eram 405 até o C11 tirar o GET /books/{termo}.
         $this->actingAsLibrarian();
-        $book = Books::factory()->create();
+        $book = Book::factory()->create();
 
         $this->ajax()->put("/books/{$book->book_id}")->assertNotFound();
         $this->ajax()->delete("/books/{$book->book_id}")->assertNotFound();

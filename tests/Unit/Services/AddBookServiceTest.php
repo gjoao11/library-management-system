@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Categories;
 use App\Models\Issue;
 use App\Models\User;
@@ -67,7 +67,7 @@ class AddBookServiceTest extends TestCase
             $this->assertSame('falha no exemplar', $e->getMessage());
         }
 
-        $this->assertSame(0, Books::count());
+        $this->assertSame(0, Book::count());
         $this->assertSame(0, Issue::count());
     }
 }

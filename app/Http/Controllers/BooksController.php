@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBookRequest;
-use App\Models\Books;
+use App\Models\Book;
 use App\Services\AddBookService;
 use App\Services\ReferenceLists;
 use Illuminate\Http\Request;
@@ -31,7 +31,7 @@ class BooksController extends BaseController
         $requested = $request->query('category_id');
         $category = (is_string($requested) ? $categories->firstWhere('id', $requested) : null) ?? $categories->first();
 
-        $books = Books::select('book_id', 'title', 'author', 'description', 'category_id')
+        $books = Book::select('book_id', 'title', 'author', 'description', 'category_id')
             ->withCount([
                 'copies as total_books',
                 'copies as available' => fn ($query) => $query->where('available_status', 1),
@@ -48,7 +48,7 @@ class BooksController extends BaseController
     {
         // Busca vazia, só com espaços (o TrimStrings apara) ou que não é texto só mostra o formulário.
         $search = is_string($request->query('search')) ? $request->query('search') : '';
-        $books = $search === '' ? null : Books::select('book_id', 'title', 'author', 'description', 'category_id')
+        $books = $search === '' ? null : Book::select('book_id', 'title', 'author', 'description', 'category_id')
             ->search($search)
             ->withExists(['copies as availability' => fn ($query) => $query->where('available_status', 1)])
             ->orderBy('book_id')

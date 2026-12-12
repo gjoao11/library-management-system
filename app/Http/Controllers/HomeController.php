@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\DomainNotFoundException;
-use App\Models\Books;
+use App\Models\Book;
 use App\Services\CopyDetailsService;
 use App\Services\StudentService;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ class HomeController extends BaseController
         }
 
         if ($open === 'book') {
-            $data['books'] = Books::select('book_id', 'title', 'author', 'description', 'category_id')
+            $data['books'] = Book::select('book_id', 'title', 'author', 'description', 'category_id')
                 ->search($term)
                 ->withExists(['copies as availability' => fn ($query) => $query->where('available_status', 1)])
                 ->orderBy('book_id')

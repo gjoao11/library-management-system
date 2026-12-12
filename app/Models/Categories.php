@@ -22,6 +22,6 @@ class Categories extends Model
 
     public function books(): HasMany
     {
-        return $this->hasMany(Books::class, 'category_id', 'id');
+        return $this->hasMany(Book::class, 'category_id', 'id');
     }
 }

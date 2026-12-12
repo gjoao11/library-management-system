@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Categories;
 use App\Models\Issue;
 use App\Models\Logs;
@@ -16,7 +16,7 @@ class CatalogModelsTest extends TestCase
     public function test_relations_between_book_category_and_copies(): void
     {
         $category = Categories::factory()->create();
-        $book = Books::factory()->create(['category_id' => $category->id]);
+        $book = Book::factory()->create(['category_id' => $category->id]);
         $copy = Issue::factory()->create(['book_id' => $book->book_id]);
 
         $this->assertTrue($book->category->is($category));
@@ -37,12 +37,12 @@ class CatalogModelsTest extends TestCase
     public function test_search_matches_title_or_author_and_keeps_other_conditions(): void
     {
         $category = Categories::factory()->create();
-        $byTitle = Books::factory()->create(['title' => 'Codigo Limpo', 'author' => 'Robert Martin', 'category_id' => $category->id]);
-        $byAuthor = Books::factory()->create(['title' => 'Outro', 'author' => 'Fulano Limpo', 'category_id' => $category->id]);
-        Books::factory()->create(['title' => 'Limpo de outra categoria']);
-        Books::factory()->create(['title' => 'Nada', 'author' => 'Ninguem', 'category_id' => $category->id]);
+        $byTitle = Book::factory()->create(['title' => 'Codigo Limpo', 'author' => 'Robert Martin', 'category_id' => $category->id]);
+        $byAuthor = Book::factory()->create(['title' => 'Outro', 'author' => 'Fulano Limpo', 'category_id' => $category->id]);
+        Book::factory()->create(['title' => 'Limpo de outra categoria']);
+        Book::factory()->create(['title' => 'Nada', 'author' => 'Ninguem', 'category_id' => $category->id]);
 
-        $found = Books::search('limpo')->where('category_id', $category->id)->orderBy('book_id')->pluck('book_id');
+        $found = Book::search('limpo')->where('category_id', $category->id)->orderBy('book_id')->pluck('book_id');
 
         $this->assertSame([$byTitle->book_id, $byAuthor->book_id], $found->all());
     }

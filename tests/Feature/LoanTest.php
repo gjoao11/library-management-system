@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Books;
+use App\Models\Book;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;
@@ -349,7 +349,7 @@ class LoanTest extends TestCase
         // Regressão do "15-Jan": no legado, a devolução era calculada sobre a data já formatada.
         $this->withoutVite();
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
-        $book = Books::factory()->create(['title' => 'Dom Casmurro']);
+        $book = Book::factory()->create(['title' => 'Dom Casmurro']);
         $copy = Issue::factory()->unavailable()->create(['book_id' => $book->book_id]);
         $log = Logs::factory()->create([
             'book_issue_id' => $copy->issue_id,
@@ -405,7 +405,7 @@ class LoanTest extends TestCase
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
         $withoutBook = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000002']);
         $withoutCopy = Logs::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000001']);
-        Books::whereKey(Issue::find($withoutBook->book_issue_id)->book_id)->delete();
+        Book::whereKey(Issue::find($withoutBook->book_issue_id)->book_id)->delete();
         Issue::whereKey($withoutCopy->book_issue_id)->delete();
 
         $this->get('/currently-issued')

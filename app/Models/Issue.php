@@ -24,7 +24,7 @@ class Issue extends Model
 
     public function book(): BelongsTo
     {
-        return $this->belongsTo(Books::class, 'book_id', 'book_id');
+        return $this->belongsTo(Book::class, 'book_id', 'book_id');
     }
 
     // Empréstimo em aberto: return_time 0 quer dizer "não devolvido".
