@@ -7,6 +7,7 @@ use App\Models\BookCopy;
 use App\Models\Loan;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 class StudentService
 {
@@ -63,7 +64,7 @@ class StudentService
      * devolvidos e ordenava por created_at, que é sempre nulo. Se o exemplar
      * ou o livro não existir mais, o nome fica nulo.
      */
-    private function issuedBooks(int|string $id, int $booksIssued): Collection
+    private function issuedBooks(int|string $id, int $booksIssued): SupportCollection
     {
         $issuedBooks = Loan::select('book_issue_id', 'issued_at')
             ->where('student_id', '=', $id)
