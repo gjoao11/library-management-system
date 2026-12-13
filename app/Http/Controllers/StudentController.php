@@ -26,11 +26,7 @@ class StudentController extends BaseController
             return back()->with('error', 'Student is not waiting for approval');
         }
 
-        if ($flag) {
-            $student->approved = 1;
-        } else {
-            $student->rejected = 1;
-        }
+        $student->status = $flag ? 'approved' : 'rejected';
 
         $student->save();
 

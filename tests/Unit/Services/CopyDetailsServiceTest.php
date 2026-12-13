@@ -53,7 +53,7 @@ class CopyDetailsServiceTest extends TestCase
         $this->assertSame($student->last_name, $details['student']['last_name']);
         $this->assertSame('Graduacao', $details['student']['category']);
         $this->assertSame('1001/ADS/24', $details['student']['roll_num']);
-        foreach (['email_id', 'books_issued', 'approved', 'rejected', 'branch', 'year'] as $hidden) {
+        foreach (['email_id', 'books_issued', 'status', 'branch', 'year'] as $hidden) {
             $this->assertArrayNotHasKey($hidden, $details['student']);
         }
     }

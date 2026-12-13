@@ -625,8 +625,8 @@ class LoanTest extends TestCase
 
         return match ($case) {
             'unknownStudent' => [$copy->issue_id, 999],
-            'pendingStudent' => [$copy->issue_id, $this->student(['approved' => 0])->student_id],
-            'rejectedStudent' => [$copy->issue_id, $this->student(['approved' => 0, 'rejected' => 1])->student_id],
+            'pendingStudent' => [$copy->issue_id, $this->student(['status' => 'pending'])->student_id],
+            'rejectedStudent' => [$copy->issue_id, $this->student(['status' => 'rejected'])->student_id],
             'studentWithoutCategory' => [$copy->issue_id, Schema::withoutForeignKeyConstraints(fn () => $this->student(['category' => 999]))->student_id],
             'studentAtTheLimit' => [$copy->issue_id, $this->student([
                 'category' => StudentCategory::factory()->create(['max_allowed' => 2])->cat_id,

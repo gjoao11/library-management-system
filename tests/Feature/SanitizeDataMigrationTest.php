@@ -50,8 +50,7 @@ class SanitizeDataMigrationTest extends TestCase
         $validStudentId = DB::table('students')->insertGetId([
             'first_name' => 'Ana',
             'last_name' => 'Silva',
-            'approved' => 1,
-            'rejected' => 0,
+            'status' => 'approved',
             'category' => $studentCatId,
             'roll_num' => '1001',
             'branch' => $branchId,

@@ -17,7 +17,6 @@ class StudentModelTest extends TestCase
         $pending = Student::factory()->pending()->create();
         Student::factory()->create();
         Student::factory()->rejected()->create();
-        Student::factory()->create(['approved' => 1, 'rejected' => 1]);
 
         $this->assertSame([$pending->student_id], Student::pending()->pluck('student_id')->all());
     }
@@ -28,7 +27,6 @@ class StudentModelTest extends TestCase
         $approved = Student::factory()->create();
         Student::factory()->pending()->create();
         Student::factory()->rejected()->create();
-        Student::factory()->create(['approved' => 1, 'rejected' => 1]);
 
         $this->assertSame([$approved->student_id], Student::approved()->pluck('student_id')->all());
     }
