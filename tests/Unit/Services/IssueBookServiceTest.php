@@ -28,7 +28,7 @@ class IssueBookServiceTest extends TestCase
         $this->assertDatabaseHas('book_issue_log', [
             'book_issue_id' => $copy->issue_id,
             'student_id' => $student->student_id,
-            'return_time' => '0',
+            'return_time' => null,
         ]);
         $this->assertSame(0, $copy->fresh()->available_status);
         $this->assertSame(1, $student->fresh()->books_issued);
@@ -130,7 +130,7 @@ class IssueBookServiceTest extends TestCase
 
         (new IssueBookService)->returnCopy($log->book_issue_id);
 
-        $this->assertNotSame('0', $log->fresh()->return_time);
+        $this->assertNotNull($log->fresh()->return_time);
         $this->assertSame(1, BookCopy::find($log->book_issue_id)->available_status);
         $this->assertSame(0, $student->fresh()->books_issued);
     }

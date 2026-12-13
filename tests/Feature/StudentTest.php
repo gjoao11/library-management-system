@@ -165,7 +165,7 @@ class StudentTest extends TestCase
         $log = Loan::factory()->create([
             'book_issue_id' => BookCopy::factory()->unavailable()->create(['book_id' => $book->book_id])->issue_id,
             'student_id' => $student->student_id,
-            'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
+            'issued_at' => '2026-11-20 12:00:00',
         ]);
 
         $this->studentPage($student)
@@ -213,16 +213,16 @@ class StudentTest extends TestCase
         $student = $this->studentWithoutBranch(['books_issued' => 2]);
         $returned = Loan::factory()->create([
             'student_id' => $student->student_id,
-            'issued_at' => (string) strtotime('2026-11-01 12:00:00 UTC'),
-            'return_time' => (string) strtotime('2026-11-05 12:00:00 UTC'),
+            'issued_at' => '2026-11-01 12:00:00',
+            'return_time' => '2026-11-05 12:00:00',
         ]);
         $older = Loan::factory()->create([
             'student_id' => $student->student_id,
-            'issued_at' => (string) strtotime('2026-11-10 12:00:00 UTC'),
+            'issued_at' => '2026-11-10 12:00:00',
         ]);
         $newer = Loan::factory()->create([
             'student_id' => $student->student_id,
-            'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
+            'issued_at' => '2026-11-20 12:00:00',
         ]);
 
         $html = $this->studentPage($student)

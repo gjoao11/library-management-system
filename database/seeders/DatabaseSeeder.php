@@ -85,8 +85,8 @@ class DatabaseSeeder extends Seeder
                     'book_issue_id' => $issueId,
                     'student_id' => $loan['student_id'],
                     'issue_by' => $userId,
-                    'issued_at' => (string) (time() - $loan['days_ago'] * 86400),
-                    'return_time' => '0',
+                    'issued_at' => now()->subDays($loan['days_ago']),
+                    'return_time' => null,
                 ] + $timestamps);
 
                 DB::table('book_issue')->where('issue_id', $issueId)->update(['available_status' => 0]);

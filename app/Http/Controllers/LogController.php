@@ -60,7 +60,7 @@ class LogController extends BaseController
     {
         // Logs, exemplares e estudantes em 3 consultas, e os livros numa quarta, sem o N+1 do legado.
         $logs = Loan::with(['issue', 'student'])
-            ->where('return_time', '=', 0)
+            ->whereNull('return_time')
             ->orderBy('issued_at', 'DESC')
             // Desempate para empréstimos do mesmo segundo não pularem nem repetirem entre as páginas.
             ->orderBy('id', 'DESC')
@@ -73,16 +73,14 @@ class LogController extends BaseController
 
         // O return_at sai do timestamp, não do texto (no legado, "27-Nov" + 14 dias dava sempre 15-Jan).
         $logs->through(function (Loan $log) use ($books) {
-            $issued_timestamp = (int) $log->issued_at;
-
             return [
                 'id' => $log->id,
                 'book_issue_id' => $log->book_issue_id,
                 'student_id' => $log->student_id,
                 'book_name' => $log->issue ? ($books[$log->issue->book_id]->title ?? null) : null,
                 'student_name' => $log->student ? $log->student->first_name.' '.$log->student->last_name : null,
-                'issued_at' => date('d-M', $issued_timestamp),
-                'return_at' => date('d-M', $issued_timestamp + 1209600),
+                'issued_at' => $log->issued_at->format('d-M'),
+                'return_at' => $log->issued_at->copy()->addDays(14)->format('d-M'),
             ];
         });
 

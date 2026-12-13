@@ -28,7 +28,7 @@ class CatalogModelsTest extends TestCase
     public function test_current_loan_is_the_one_not_returned(): void
     {
         $copy = BookCopy::factory()->unavailable()->create();
-        Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
+        Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => now()]);
         $open = Loan::factory()->create(['book_issue_id' => $copy->issue_id]);
 
         $this->assertTrue($copy->currentLoan->is($open));

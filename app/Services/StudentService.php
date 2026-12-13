@@ -67,7 +67,7 @@ class StudentService
     {
         $issuedBooks = Loan::select('book_issue_id', 'issued_at')
             ->where('student_id', '=', $id)
-            ->where('return_time', '=', 0)
+            ->whereNull('return_time')
             ->orderBy('issued_at', 'desc')
             ->take($booksIssued)
             ->get();
@@ -81,11 +81,12 @@ class StudentService
         $titleByBook = Book::whereIn('book_id', $bookIdByIssue->values())
             ->pluck('title', 'book_id');
 
-        foreach ($issuedBooks as $issuedBook) {
-            $issuedBook->name = $titleByBook[$bookIdByIssue[$issuedBook->book_issue_id] ?? null] ?? null;
-            $issuedBook->issued_at = date('d-M', $issuedBook->issued_at);
-        }
-
-        return $issuedBooks;
+        return $issuedBooks->map(function (Loan $issuedBook) use ($bookIdByIssue, $titleByBook) {
+            return (object) [
+                'book_issue_id' => $issuedBook->book_issue_id,
+                'issued_at' => $issuedBook->issued_at->format('d-M'),
+                'name' => $titleByBook[$bookIdByIssue[$issuedBook->book_issue_id] ?? null] ?? null,
+            ];
+        });
     }
 }
