@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\Logs;
 use App\Models\Student;
 use App\Models\User;
@@ -25,7 +25,7 @@ class LogsFactory extends Factory
     public function definition(): array
     {
         return [
-            'book_issue_id' => Issue::factory()->unavailable(),
+            'book_issue_id' => BookCopy::factory()->unavailable(),
             'student_id' => Student::factory(),
             'issue_by' => User::factory(),
             'issued_at' => (string) time(),

@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Book;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * Exemplar de um livro (tabela book_issue). Apesar do nome, não é um
  * empréstimo: o empréstimo é o Logs (book_issue_log).
  *
- * @extends Factory<Issue>
+ * @extends Factory<BookCopy>
  */
-class IssueFactory extends Factory
+class BookCopyFactory extends Factory
 {
     public function definition(): array
     {
