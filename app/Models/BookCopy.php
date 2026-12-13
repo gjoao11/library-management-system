@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 // Exemplar de um livro (tabela book_issue); o empréstimo é o Logs.
-class Issue extends Model
+class BookCopy extends Model
 {
     use HasFactory;
 

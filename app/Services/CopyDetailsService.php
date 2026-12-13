@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\DomainNotFoundException;
-use App\Models\Issue;
+use App\Models\BookCopy;
 use App\Models\Student;
 use Illuminate\Support\Arr;
 
@@ -12,7 +12,7 @@ class CopyDetailsService
     // Ficha do "Find Book Issue": exemplar, livro e, se emprestado, o estudante.
     public function show(int|string $issueId): array
     {
-        $issue = Issue::with('book.category')->find($issueId);
+        $issue = BookCopy::with('book.category')->find($issueId);
         if ($issue === null || $issue->book === null) {
             throw new DomainNotFoundException('Invalid Book ID');
         }
