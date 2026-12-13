@@ -34,7 +34,7 @@ class BusinessMessagesWithoutDebugTest extends TestCase
     public function test_unknown_copy_keeps_the_message(): void
     {
         $this->actingAsLibrarian();
-        $student = Student::factory()->create(['branch' => 0]);
+        $student = Student::factory()->create();
 
         $this->issue(999, $student->student_id)
             ->assertRedirect('/issue-return')
@@ -55,7 +55,7 @@ class BusinessMessagesWithoutDebugTest extends TestCase
     {
         $this->actingAsLibrarian();
         $category = StudentCategory::factory()->create(['max_allowed' => 2]);
-        $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2, 'branch' => 0]);
+        $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2]);
         $copy = BookCopy::factory()->create();
 
         $this->issue($copy->issue_id, $student->student_id)

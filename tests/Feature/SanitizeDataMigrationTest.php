@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class SanitizeDataMigrationTest extends TestCase
@@ -40,21 +41,8 @@ class SanitizeDataMigrationTest extends TestCase
             'category_id' => $bookCatId,
             'added_by' => $userId,
         ]);
-        DB::table('books')->insert([
-            'title' => 'Orphan Book',
-            'author' => 'Unknown',
-            'description' => 'Orphan',
-            'category_id' => 99999,
-            'added_by' => $userId,
-        ]);
-
         $validCopyId = DB::table('book_issue')->insertGetId([
             'book_id' => $validBookId,
-            'available_status' => 1,
-            'added_by' => $userId,
-        ]);
-        DB::table('book_issue')->insert([
-            'book_id' => 99999,
             'available_status' => 1,
             'added_by' => $userId,
         ]);
@@ -71,18 +59,6 @@ class SanitizeDataMigrationTest extends TestCase
             'books_issued' => 0,
             'email_id' => 'ana@example.com',
         ]);
-        DB::table('students')->insert([
-            'first_name' => 'Orphan',
-            'last_name' => 'Student',
-            'approved' => 1,
-            'rejected' => 0,
-            'category' => 99999,
-            'roll_num' => '1002',
-            'branch' => $branchId,
-            'year' => 2024,
-            'books_issued' => 0,
-            'email_id' => 'orphan@example.com',
-        ]);
 
         DB::table('book_issue_log')->insert([
             'book_issue_id' => $validCopyId,
@@ -91,13 +67,43 @@ class SanitizeDataMigrationTest extends TestCase
             'issued_at' => (string) time(),
             'return_time' => '0',
         ]);
-        DB::table('book_issue_log')->insert([
-            'book_issue_id' => 99999,
-            'student_id' => $validStudentId,
-            'issue_by' => $userId,
-            'issued_at' => (string) time(),
-            'return_time' => '0',
-        ]);
+
+        Schema::withoutForeignKeyConstraints(function () use ($userId, $validStudentId, $branchId) {
+            DB::table('books')->insert([
+                'title' => 'Orphan Book',
+                'author' => 'Unknown',
+                'description' => 'Orphan',
+                'category_id' => 99999,
+                'added_by' => $userId,
+            ]);
+
+            DB::table('book_issue')->insert([
+                'book_id' => 99999,
+                'available_status' => 1,
+                'added_by' => $userId,
+            ]);
+
+            DB::table('students')->insert([
+                'first_name' => 'Orphan',
+                'last_name' => 'Student',
+                'approved' => 1,
+                'rejected' => 0,
+                'category' => 99999,
+                'roll_num' => '1002',
+                'branch' => $branchId,
+                'year' => 2024,
+                'books_issued' => 0,
+                'email_id' => 'orphan@example.com',
+            ]);
+
+            DB::table('book_issue_log')->insert([
+                'book_issue_id' => 99999,
+                'student_id' => $validStudentId,
+                'issue_by' => $userId,
+                'issued_at' => (string) time(),
+                'return_time' => '0',
+            ]);
+        });
 
         $migration = require database_path('migrations/2026_12_13_000001_sanitize_orphan_and_duplicate_records.php');
         $migration->up();

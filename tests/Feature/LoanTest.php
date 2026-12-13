@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\StudentCategory;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -392,7 +393,7 @@ class LoanTest extends TestCase
         $this->withoutVite();
         $student = $this->student();
         $log = Loan::factory()->create(['student_id' => $student->student_id]);
-        Student::whereKey($student->student_id)->delete();
+        Schema::withoutForeignKeyConstraints(fn () => Student::whereKey($student->student_id)->delete());
 
         $this->get('/currently-issued')
             ->assertOk()
@@ -405,8 +406,10 @@ class LoanTest extends TestCase
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
         $withoutBook = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000002']);
         $withoutCopy = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000001']);
-        Book::whereKey(BookCopy::find($withoutBook->book_issue_id)->book_id)->delete();
-        BookCopy::whereKey($withoutCopy->book_issue_id)->delete();
+        Schema::withoutForeignKeyConstraints(function () use ($withoutBook, $withoutCopy) {
+            Book::whereKey(BookCopy::find($withoutBook->book_issue_id)->book_id)->delete();
+            BookCopy::whereKey($withoutCopy->book_issue_id)->delete();
+        });
 
         $this->get('/currently-issued')
             ->assertOk()
@@ -669,6 +672,6 @@ class LoanTest extends TestCase
     private function student(array $attributes = []): Student
     {
         // Sem curso: o auto incremento de branches não volta entre os testes, e students.branch é tinyint.
-        return Student::factory()->create(['branch' => 0] + $attributes);
+        return Student::factory()->create($attributes);
     }
 }
