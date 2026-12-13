@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Book;
-use App\Models\Branch;
 use App\Models\BookCategory;
+use App\Models\Branch;
 use App\Models\Issue;
 use App\Models\Logs;
 use App\Models\Student;

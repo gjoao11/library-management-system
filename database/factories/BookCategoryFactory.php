@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * Categoria de livro (tabela book_categories).
  *
- * @extends Factory<Categories>
+ * @extends Factory<BookCategory>
  */
 class BookCategoryFactory extends Factory
 {

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Branch;
 use App\Models\BookCategory;
+use App\Models\Branch;
 use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
