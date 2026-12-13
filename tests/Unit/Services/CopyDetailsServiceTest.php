@@ -7,7 +7,7 @@ use App\Models\Book;
 use App\Models\BookCategory;
 use App\Models\BookCopy;
 use App\Models\Branch;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategory;
 use App\Services\CopyDetailsService;
@@ -43,7 +43,7 @@ class CopyDetailsServiceTest extends TestCase
             'branch' => Branch::factory()->create(['branch' => 'ADS'])->id,
             'category' => StudentCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         $details = (new CopyDetailsService)->show($log->book_issue_id);
 
@@ -61,8 +61,8 @@ class CopyDetailsServiceTest extends TestCase
     public function test_returned_loans_are_ignored(): void
     {
         $copy = BookCopy::factory()->unavailable()->create();
-        Logs::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
-        $current = Logs::factory()->create(['book_issue_id' => $copy->issue_id]);
+        Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
+        $current = Loan::factory()->create(['book_issue_id' => $copy->issue_id]);
 
         $details = (new CopyDetailsService)->show($copy->issue_id);
 

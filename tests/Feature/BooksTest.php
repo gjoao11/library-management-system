@@ -6,7 +6,7 @@ use App\Models\Book;
 use App\Models\BookCategory;
 use App\Models\BookCopy;
 use App\Models\Branch;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -445,7 +445,7 @@ class BooksTest extends TestCase
             'branch' => Branch::factory()->create(['id' => 1, 'branch' => 'ADS'])->id,
             'category' => StudentCategory::factory()->create(['category' => 'Graduacao'])->cat_id,
         ]);
-        $log = Logs::factory()->create(['student_id' => $student->student_id]);
+        $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->withoutVite();
         $this->actingAsLibrarian();

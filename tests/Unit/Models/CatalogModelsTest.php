@@ -5,7 +5,7 @@ namespace Tests\Unit\Models;
 use App\Models\Book;
 use App\Models\BookCategory;
 use App\Models\BookCopy;
-use App\Models\Logs;
+use App\Models\Loan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -28,8 +28,8 @@ class CatalogModelsTest extends TestCase
     public function test_current_loan_is_the_one_not_returned(): void
     {
         $copy = BookCopy::factory()->unavailable()->create();
-        Logs::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
-        $open = Logs::factory()->create(['book_issue_id' => $copy->issue_id]);
+        Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
+        $open = Loan::factory()->create(['book_issue_id' => $copy->issue_id]);
 
         $this->assertTrue($copy->currentLoan->is($open));
     }

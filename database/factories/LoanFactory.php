@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\BookCopy;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * issued_at e return_time são strings com timestamp Unix;
  * return_time '0' significa "não devolvido".
  *
- * @extends Factory<Logs>
+ * @extends Factory<Loan>
  */
-class LogsFactory extends Factory
+class LoanFactory extends Factory
 {
     public function definition(): array
     {
