@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * Exemplar de um livro (tabela book_issue). Apesar do nome, não é um
  * empréstimo: o empréstimo é o Logs (book_issue_log).
  *
- * @extends Factory<Issue>
+ * @extends Factory<BookCopy>
  */
 class BookCopyFactory extends Factory
 {
