@@ -9,9 +9,9 @@ use App\Models\Student;
 use App\Models\StudentCategory;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -627,7 +627,7 @@ class LoanTest extends TestCase
             'unknownStudent' => [$copy->issue_id, 999],
             'pendingStudent' => [$copy->issue_id, $this->student(['approved' => 0])->student_id],
             'rejectedStudent' => [$copy->issue_id, $this->student(['approved' => 0, 'rejected' => 1])->student_id],
-            'studentWithoutCategory' => [$copy->issue_id, $this->student(['category' => 999])->student_id],
+            'studentWithoutCategory' => [$copy->issue_id, Schema::withoutForeignKeyConstraints(fn () => $this->student(['category' => 999]))->student_id],
             'studentAtTheLimit' => [$copy->issue_id, $this->student([
                 'category' => StudentCategory::factory()->create(['max_allowed' => 2])->cat_id,
                 'books_issued' => 2,
