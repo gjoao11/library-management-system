@@ -188,7 +188,7 @@ class StudentTest extends TestCase
 
         $this->studentPage($student)->assertSeeInOrder([
             'Student Details', 'Student ID</dt>', '<dd>'.$student->student_id.'</dd>', 'Name of Student</dt>', '<dd>Ana Souza</dd>',
-            'Student Category</dt>', 'Email ID</dt>', '<dd>'.$student->email_id.'</dd>', 'Roll Number</dt>', '<dd>1001/'.$student->branchRelation->branch.'/24</dd>',
+            'Student Category</dt>', 'Email ID</dt>', '<dd>'.$student->email_id.'</dd>', 'Roll Number</dt>', '<dd>1001/'.Branch::findOrFail($student->branch)->branch.'/24</dd>',
             'Number of Books Issued</dt>', "Issued Books' Details", 'Issue ID</dt>', 'Name of Book</dt>', 'Issued On</dt>',
         ], false);
     }
