@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\Branch;
-use App\Models\Logs;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategory;
 use App\Services\StudentService;
@@ -22,7 +22,7 @@ class StudentServiceTest extends TestCase
         $student = Student::factory()->create(['books_issued' => $loans]);
 
         for ($i = 0; $i < $loans; $i++) {
-            Logs::factory()->create([
+            Loan::factory()->create([
                 'book_issue_id' => BookCopy::factory()->unavailable()->create([
                     'book_id' => Book::factory()->create(['title' => "Livro $i"])->book_id,
                 ])->issue_id,
@@ -64,8 +64,8 @@ class StudentServiceTest extends TestCase
     public function test_each_issued_book_gets_the_title_of_its_own_book(): void
     {
         $student = $this->approvedStudentWithLoans(3);
-        $expected = Logs::where('student_id', $student->student_id)->get()
-            ->mapWithKeys(fn (Logs $log) => [
+        $expected = Loan::where('student_id', $student->student_id)->get()
+            ->mapWithKeys(fn (Loan $log) => [
                 $log->book_issue_id => Book::find(BookCopy::find($log->book_issue_id)->book_id)->title,
             ])->all();
 
