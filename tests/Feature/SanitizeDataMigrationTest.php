@@ -85,8 +85,7 @@ class SanitizeDataMigrationTest extends TestCase
             DB::table('students')->insert([
                 'first_name' => 'Orphan',
                 'last_name' => 'Student',
-                'approved' => 1,
-                'rejected' => 0,
+                'status' => 'approved',
                 'category' => 99999,
                 'roll_num' => '1002',
                 'branch' => $branchId,
