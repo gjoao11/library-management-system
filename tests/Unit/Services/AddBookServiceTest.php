@@ -3,8 +3,8 @@
 namespace Tests\Unit\Services;
 
 use App\Models\Book;
+use App\Models\BookCategory;
 use App\Models\BookCopy;
-use App\Models\Categories;
 use App\Models\User;
 use App\Services\AddBookService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +20,7 @@ class AddBookServiceTest extends TestCase
             'title' => 'Refatoracao',
             'author' => 'Martin Fowler',
             'description' => 'Melhorando o design de codigo existente',
-            'category' => Categories::factory()->create()->id,
+            'category' => BookCategory::factory()->create()->id,
             'number' => 3,
         ], $overrides);
     }

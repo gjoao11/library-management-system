@@ -3,8 +3,8 @@
 namespace Tests\Unit\Models;
 
 use App\Models\Book;
+use App\Models\BookCategory;
 use App\Models\BookCopy;
-use App\Models\Categories;
 use App\Models\Logs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -15,7 +15,7 @@ class CatalogModelsTest extends TestCase
 
     public function test_relations_between_book_category_and_copies(): void
     {
-        $category = Categories::factory()->create();
+        $category = BookCategory::factory()->create();
         $book = Book::factory()->create(['category_id' => $category->id]);
         $copy = BookCopy::factory()->create(['book_id' => $book->book_id]);
 
@@ -36,7 +36,7 @@ class CatalogModelsTest extends TestCase
 
     public function test_search_matches_title_or_author_and_keeps_other_conditions(): void
     {
-        $category = Categories::factory()->create();
+        $category = BookCategory::factory()->create();
         $byTitle = Book::factory()->create(['title' => 'Codigo Limpo', 'author' => 'Robert Martin', 'category_id' => $category->id]);
         $byAuthor = Book::factory()->create(['title' => 'Outro', 'author' => 'Fulano Limpo', 'category_id' => $category->id]);
         Book::factory()->create(['title' => 'Limpo de outra categoria']);
