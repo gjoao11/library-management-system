@@ -100,8 +100,8 @@ class SanitizeDataMigrationTest extends TestCase
                 'book_issue_id' => 99999,
                 'student_id' => $validStudentId,
                 'issue_by' => $userId,
-                'issued_at' => (string) time(),
-                'return_time' => '0',
+                'issued_at' => now(),
+                'return_time' => null,
             ]);
         });
 
