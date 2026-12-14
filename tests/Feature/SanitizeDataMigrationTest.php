@@ -11,8 +11,26 @@ class SanitizeDataMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Sem transação em volta do teste: ele tira o índice único de username
+     * (DDL), e o MySQL faz commit implícito em DDL. O banco é recriado no fim.
+     */
+    protected $connectionsToTransact = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->beforeApplicationDestroyed(fn () => $this->artisan('migrate:fresh'));
+    }
+
     public function test_migration_removes_orphan_records_and_deduplicates_usernames(): void
     {
+        // O E5 criou o índice único em username. Para simular o banco de antes
+        // do saneamento, com usernames repetidos, o índice sai durante o teste.
+        $uniqueUsername = require database_path('migrations/2026_12_13_000005_add_unique_index_to_users_username.php');
+        $uniqueUsername->down();
+
         $userId = DB::table('users')->insertGetId([
             'name' => 'Admin',
             'username' => 'admin',
@@ -112,5 +130,8 @@ class SanitizeDataMigrationTest extends TestCase
         $this->assertSame(1, DB::table('book_issue_log')->count());
         $this->assertSame('admin', DB::table('users')->where('id', $userId)->value('username'));
         $this->assertSame('admin_'.$dupUserId, DB::table('users')->where('id', $dupUserId)->value('username'));
+
+        // Depois do saneamento, o índice único do E5 volta sem erro.
+        $uniqueUsername->up();
     }
 }
