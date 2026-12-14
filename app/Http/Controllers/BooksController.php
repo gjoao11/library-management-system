@@ -34,7 +34,7 @@ class BooksController extends BaseController
         $books = Book::select('book_id', 'title', 'author', 'description', 'category_id')
             ->withCount([
                 'copies as total_books',
-                'copies as available' => fn ($query) => $query->where('available_status', 1),
+                'copies as available' => fn ($query) => $query->available(),
             ])
             ->where('category_id', $category?->id)
             ->orderBy('book_id')
@@ -50,7 +50,7 @@ class BooksController extends BaseController
         $search = is_string($request->query('search')) ? $request->query('search') : '';
         $books = $search === '' ? null : Book::select('book_id', 'title', 'author', 'description', 'category_id')
             ->search($search)
-            ->withExists(['copies as availability' => fn ($query) => $query->where('available_status', 1)])
+            ->withExists(['copies as availability' => fn ($query) => $query->available()])
             ->orderBy('book_id')
             ->paginate(20)
             ->withQueryString();

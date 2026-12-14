@@ -55,8 +55,9 @@ class StudentTest extends TestCase
         $category = StudentCategory::factory()->create(['category' => 'Graduacao']);
         $approved = Student::factory()->create([
             'first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '12', 'branch' => $branch->id,
-            'category' => $category->cat_id, 'year' => 2024, 'email_id' => 'ana@example.com', 'books_issued' => 2,
+            'category' => $category->cat_id, 'year' => 2024, 'email_id' => 'ana@example.com',
         ]);
+        Loan::factory()->count(2)->create(['student_id' => $approved->student_id]);
         Student::factory()->pending()->create(['first_name' => 'Pendente']);
         Student::factory()->rejected()->create(['first_name' => 'Rejeitado']);
 
@@ -160,10 +161,10 @@ class StudentTest extends TestCase
     public function test_home_student_search_shows_approved_student_with_issued_books(): void
     {
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['books_issued' => 1]);
+        $student = $this->studentWithoutBranch();
         $book = Book::factory()->create(['title' => 'Dom Casmurro']);
         $log = Loan::factory()->create([
-            'book_issue_id' => BookCopy::factory()->unavailable()->create(['book_id' => $book->book_id])->issue_id,
+            'book_issue_id' => BookCopy::factory()->create(['book_id' => $book->book_id])->issue_id,
             'student_id' => $student->student_id,
             'issued_at' => '2026-11-20 12:00:00',
         ]);
@@ -183,7 +184,7 @@ class StudentTest extends TestCase
     {
         // Antes o teste travava a ordem das chaves do JSON; agora trava a ordem da ficha.
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '1001', 'books_issued' => 1]);
+        $student = $this->studentWithoutBranch(['first_name' => 'Ana', 'last_name' => 'Souza', 'roll_num' => '1001']);
         Loan::factory()->create(['student_id' => $student->student_id]);
 
         $this->studentPage($student)->assertSeeInOrder([
@@ -193,16 +194,20 @@ class StudentTest extends TestCase
         ], false);
     }
 
-    public function test_home_student_search_lists_as_many_loans_as_books_issued_says(): void
+    public function test_home_student_search_counts_and_lists_every_open_loan(): void
     {
-        // Herdado do legado: o limite continua sendo o books_issued.
+        // E7, mudança de propósito: até aqui a ficha mostrava só tantos empréstimos
+        // quanto o contador books_issued dizia, mesmo havendo mais em aberto.
+        // Agora o número é a contagem dos empréstimos, e a lista mostra todos.
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['books_issued' => 2]);
+        $student = $this->studentWithoutBranch();
         Loan::factory()->count(3)->create(['student_id' => $student->student_id]);
 
-        $html = $this->studentPage($student)->getContent();
+        $html = $this->studentPage($student)
+            ->assertSeeInOrder(['Number of Books Issued</dt>', '<dd>3</dd>'], false)
+            ->getContent();
 
-        $this->assertSame(2, substr_count($html, 'Issue ID</dt>'));
+        $this->assertSame(3, substr_count($html, 'Issue ID</dt>'));
     }
 
     public function test_home_student_search_lists_only_open_loans_newest_first(): void
@@ -210,7 +215,7 @@ class StudentTest extends TestCase
         // A7, mudança de propósito: antes a consulta não filtrava os devolvidos
         // e ordenava por created_at, sempre nulo. Este teste trava o contrário.
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['books_issued' => 2]);
+        $student = $this->studentWithoutBranch();
         $returned = Loan::factory()->create([
             'student_id' => $student->student_id,
             'issued_at' => '2026-11-01 12:00:00',
@@ -248,11 +253,12 @@ class StudentTest extends TestCase
             ->assertSee('<dd>1001//24</dd>', false);
     }
 
-    public function test_home_student_search_of_approved_student_without_books_issued_lists_no_loans(): void
+    public function test_home_student_search_of_approved_student_without_open_loans_lists_no_loans(): void
     {
+        // Só empréstimos já devolvidos: nenhum livro com o estudante.
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['books_issued' => 0]);
-        Loan::factory()->create(['student_id' => $student->student_id]);
+        $student = $this->studentWithoutBranch();
+        Loan::factory()->create(['student_id' => $student->student_id, 'return_time' => '2026-11-05 12:00:00']);
 
         $this->studentPage($student)
             ->assertSeeInOrder(['Number of Books Issued</dt>', '<dd>0</dd>'], false)

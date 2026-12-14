@@ -55,7 +55,7 @@ class BusinessMessagesWithoutDebugTest extends TestCase
     {
         $this->actingAsLibrarian();
         $category = StudentCategory::factory()->create(['max_allowed' => 2]);
-        $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2]);
+        $student = Student::factory()->withOpenLoans(2)->create(['category' => $category->cat_id]);
         $copy = BookCopy::factory()->create();
 
         $this->issue($copy->issue_id, $student->student_id)

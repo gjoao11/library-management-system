@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Branch;
+use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -25,9 +26,19 @@ class StudentFactory extends Factory
             'roll_num' => (string) fake()->unique()->numberBetween(1000, 9999),
             'branch' => Branch::factory(),
             'year' => 2024,
-            'books_issued' => 0,
             'email_id' => fake()->unique()->safeEmail(),
         ];
+    }
+
+    /**
+     * Estudante com N livros emprestados (empréstimos em aberto, cada um num
+     * exemplar novo). Desde o E7 é assim que se diz quantos livros ele tem.
+     */
+    public function withOpenLoans(int $count): static
+    {
+        return $this->afterCreating(function (Student $student) use ($count) {
+            Loan::factory()->count($count)->create(['student_id' => $student->student_id]);
+        });
     }
 
     /**

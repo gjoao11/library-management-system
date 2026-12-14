@@ -60,7 +60,7 @@ class CopyDetailsServiceTest extends TestCase
 
     public function test_returned_loans_are_ignored(): void
     {
-        $copy = BookCopy::factory()->unavailable()->create();
+        $copy = BookCopy::factory()->create();
         Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => now()]);
         $current = Loan::factory()->create(['book_issue_id' => $copy->issue_id]);
 
@@ -69,14 +69,18 @@ class CopyDetailsServiceTest extends TestCase
         $this->assertSame($current->student_id, $details['student']['student_id']);
     }
 
-    public function test_lent_copy_without_open_loan_has_no_student(): void
+    public function test_copy_with_only_returned_loans_is_available_without_student(): void
     {
-        // Dado inconsistente: no legado a resposta era 500 (variável indefinida).
-        $copy = BookCopy::factory()->unavailable()->create();
+        // E7: antes este teste cobria um exemplar "emprestado" sem empréstimo em
+        // aberto (no legado, erro 500). Com a disponibilidade vinda dos
+        // empréstimos, esse estado não existe mais: sem empréstimo em aberto,
+        // o exemplar está disponível.
+        $copy = BookCopy::factory()->create();
+        Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => now()]);
 
         $details = (new CopyDetailsService)->show($copy->issue_id);
 
-        $this->assertFalse($details['available_status']);
+        $this->assertTrue($details['available_status']);
         $this->assertArrayNotHasKey('student', $details);
     }
 

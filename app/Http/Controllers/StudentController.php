@@ -35,7 +35,10 @@ class StudentController extends BaseController
 
     public function renderStudents(Request $request, ReferenceLists $lists)
     {
-        $query = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id', 'books_issued')->approved();
+        // books_issued vem da contagem dos empréstimos em aberto, numa consulta só (E7).
+        $query = Student::select('student_id', 'first_name', 'last_name', 'category', 'roll_num', 'branch', 'year', 'email_id')
+            ->withCount('openLoans as books_issued')
+            ->approved();
 
         return $this->studentList($request, $lists, $query, 'panel.students');
     }

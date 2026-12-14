@@ -257,7 +257,7 @@ class BooksTest extends TestCase
 
         $book = Book::where('title', 'Codigo Limpo')->firstOrFail();
         $this->assertSame($user->id, $book->added_by);
-        $this->assertSame(3, BookCopy::where('book_id', $book->book_id)->where('available_status', 1)->count());
+        $this->assertSame(3, BookCopy::where('book_id', $book->book_id)->available()->count());
     }
 
     public function test_store_requires_a_signed_in_librarian(): void
