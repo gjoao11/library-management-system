@@ -101,7 +101,7 @@ class StudentTest extends TestCase
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create();
         $inBranch = Student::factory()->pending()->create(['branch' => $branch->id, 'first_name' => 'Nocurso']);
-        $this->studentWithoutBranch(['approved' => 0, 'first_name' => 'Outrocurso']);
+        $this->studentWithoutBranch(['status' => 'pending', 'first_name' => 'Outrocurso']);
         Student::factory()->create(['branch' => $branch->id, 'first_name' => 'Aprovado']);
 
         $this->get('/students-for-approval?branch='.$branch->id)
@@ -149,7 +149,7 @@ class StudentTest extends TestCase
     public function test_home_student_search_shows_rejected_student(): void
     {
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['approved' => 0, 'rejected' => 1]);
+        $student = $this->studentWithoutBranch(['status' => 'rejected']);
 
         $this->studentPage($student)
             ->assertSeeInOrder(['Student Details', 'Rejected', 'Student ID</dt>'], false)
@@ -237,7 +237,7 @@ class StudentTest extends TestCase
     {
         // A8: antes era erro 500 ao ler o nome de uma relação nula; os nomes ficam em branco.
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['approved' => 0, 'roll_num' => '1001']);
+        $student = $this->studentWithoutBranch(['status' => 'pending', 'roll_num' => '1001']);
         Schema::withoutForeignKeyConstraints(function () use ($student) {
             Branch::whereKey($student->branch)->delete();
             StudentCategory::whereKey($student->category)->delete();
@@ -285,29 +285,29 @@ class StudentTest extends TestCase
             ->assertSessionHas('global', "Student's approval/rejection status successfully changed.")
             ->assertSessionMissing('error');
 
-        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 1, 'rejected' => 0]);
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'status' => 'approved']);
     }
 
     public function test_update_with_flag_0_rejects(): void
     {
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['approved' => 0]);
+        $student = $this->studentWithoutBranch(['status' => 'pending']);
 
         $this->from('/students-for-approval')
             ->put("/student/{$student->student_id}", ['flag' => '0'])
             ->assertRedirect('/students-for-approval')
             ->assertSessionHas('global', "Student's approval/rejection status successfully changed.");
 
-        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 1]);
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'status' => 'rejected']);
     }
 
     public static function decidedStudents(): array
     {
         return [
-            'aprovado, aprovar de novo' => [['approved' => 1, 'rejected' => 0], '1'],
-            'aprovado, rejeitar' => [['approved' => 1, 'rejected' => 0], '0'],
-            'rejeitado, aprovar' => [['approved' => 0, 'rejected' => 1], '1'],
-            'rejeitado, rejeitar de novo' => [['approved' => 0, 'rejected' => 1], '0'],
+            'aprovado, aprovar de novo' => [['status' => 'approved'], '1'],
+            'aprovado, rejeitar' => [['status' => 'approved'], '0'],
+            'rejeitado, aprovar' => [['status' => 'rejected'], '1'],
+            'rejeitado, rejeitar de novo' => [['status' => 'rejected'], '0'],
         ];
     }
 
@@ -342,7 +342,7 @@ class StudentTest extends TestCase
     {
         // Mudança de propósito (M1): antes, "abc" aprovava e a falta do flag rejeitava.
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['approved' => 0]);
+        $student = $this->studentWithoutBranch(['status' => 'pending']);
 
         $this->from('/students-for-approval')
             ->put("/student/{$student->student_id}", $data)
@@ -350,7 +350,7 @@ class StudentTest extends TestCase
             ->assertSessionHasErrors('flag')
             ->assertSessionMissing('global');
 
-        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'status' => 'pending']);
     }
 
     public function test_update_unknown_student_returns_with_the_error_even_without_flag(): void
@@ -381,23 +381,23 @@ class StudentTest extends TestCase
     {
         // O MySQL leria "1abc" como 1; o id tem de ser só dígitos.
         $this->actingAsLibrarian();
-        $student = $this->studentWithoutBranch(['approved' => 0]);
+        $student = $this->studentWithoutBranch(['status' => 'pending']);
 
         $this->from('/students-for-approval')
             ->put('/student/'.str_replace('{id}', (string) $student->student_id, $id), ['flag' => '1'])
             ->assertRedirect('/students-for-approval')
             ->assertSessionHas('error', 'Invalid Student ID');
 
-        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'status' => 'pending']);
     }
 
     public function test_update_redirects_visitors_to_sign_in(): void
     {
-        $student = $this->studentWithoutBranch(['approved' => 0]);
+        $student = $this->studentWithoutBranch(['status' => 'pending']);
 
         $this->put("/student/{$student->student_id}", ['flag' => '1'])->assertRedirect('/sign-in');
 
-        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'status' => 'pending']);
     }
 
     public static function removedResourceRoutes(): array
@@ -440,8 +440,7 @@ class StudentTest extends TestCase
         $this->assertDatabaseHas('students', [
             'first_name' => 'Ana',
             'email_id' => 'ana@example.com',
-            'approved' => 0,
-            'rejected' => 0,
+            'status' => 'pending',
         ]);
     }
 

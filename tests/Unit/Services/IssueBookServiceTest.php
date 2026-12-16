@@ -55,10 +55,9 @@ class IssueBookServiceTest extends TestCase
         (new IssueBookService)->issue($copy->issue_id, $student->student_id);
     }
 
-    public function test_throws_when_student_is_approved_and_rejected(): void
+    public function test_throws_when_student_is_rejected(): void
     {
-        // A6: o estado inconsistente que A5 passa a impedir não pode pegar livro.
-        $student = Student::factory()->create(['approved' => 1, 'rejected' => 1]);
+        $student = Student::factory()->rejected()->create();
         $copy = BookCopy::factory()->create();
 
         $this->expectException(BusinessRuleException::class);

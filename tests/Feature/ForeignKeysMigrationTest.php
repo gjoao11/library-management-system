@@ -68,8 +68,7 @@ class ForeignKeysMigrationTest extends TestCase
         DB::table('students')->insert([
             'first_name' => 'Ana',
             'last_name' => 'Silva',
-            'approved' => 1,
-            'rejected' => 0,
+            'status' => 'approved',
             'category' => 99999,
             'roll_num' => '1001',
             'branch' => 99999,

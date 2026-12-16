@@ -33,24 +33,23 @@ class StudentService
         $student->category = $categoryName;
         $student->branch = $branchName;
 
-        if ($student->rejected == 1) {
-            unset($student->approved);
+        if ($student->status === 'rejected') {
+            unset($student->status);
             unset($student->books_issued);
-            $student->rejected = (bool) $student->rejected;
+            $student->rejected = true;
 
             return $student;
         }
 
-        if ($student->approved == 0) {
-            unset($student->rejected);
+        if ($student->status === 'pending') {
+            unset($student->status);
             unset($student->books_issued);
-            $student->approved = (bool) $student->approved;
+            $student->approved = false;
 
             return $student;
         }
 
-        unset($student->rejected);
-        unset($student->approved);
+        unset($student->status);
 
         $student->issued_books = $this->issuedBooks($id, $student->books_issued);
 

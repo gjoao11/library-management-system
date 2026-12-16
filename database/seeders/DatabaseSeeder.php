@@ -66,8 +66,7 @@ class DatabaseSeeder extends Seeder
                 unset($student['status']);
 
                 DB::table('students')->insert($student + [
-                    'approved' => $status === 'approved' ? 1 : 0,
-                    'rejected' => $status === 'rejected' ? 1 : 0,
+                    'status' => $status,
                     'books_issued' => 0,
                 ] + $timestamps);
             }

@@ -12,7 +12,7 @@ class Student extends Model
 {
     use Filterable, HasFactory;
 
-    protected $fillable = ['first_name', 'last_name', 'approved', 'category', 'roll_num', 'branch', 'year', 'email_id'];
+    protected $fillable = ['first_name', 'last_name', 'status', 'category', 'roll_num', 'branch', 'year', 'email_id'];
 
     public $timestamps = false;
 
@@ -42,12 +42,12 @@ class Student extends Model
      */
     public function scopePending(Builder $query): void
     {
-        $query->where('approved', 0)->where('rejected', 0);
+        $query->where('status', 'pending');
     }
 
     public function scopeApproved(Builder $query): void
     {
-        $query->where('approved', 1)->where('rejected', 0);
+        $query->where('status', 'approved');
     }
 
     /**
@@ -55,14 +55,14 @@ class Student extends Model
      */
     public function isPending(): bool
     {
-        return (int) $this->approved === 0 && (int) $this->rejected === 0;
+        return $this->status === 'pending';
     }
 
     /**
-     * Mesma regra do scope approved: aprovado e não rejeitado.
+     * Mesma regra do scope approved.
      */
     public function isApproved(): bool
     {
-        return (int) $this->approved === 1 && (int) $this->rejected === 0;
+        return $this->status === 'approved';
     }
 }

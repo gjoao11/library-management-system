@@ -20,8 +20,7 @@ class StudentFactory extends Factory
             // a validação 'alpha' do cadastro não aceita espaços nem acentos
             'first_name' => fake()->regexify('[A-Z][a-z]{4,8}'),
             'last_name' => fake()->regexify('[A-Z][a-z]{4,8}'),
-            'approved' => 1,
-            'rejected' => 0,
+            'status' => 'approved',
             'category' => StudentCategory::factory(),
             'roll_num' => (string) fake()->unique()->numberBetween(1000, 9999),
             'branch' => Branch::factory(),
@@ -36,11 +35,11 @@ class StudentFactory extends Factory
      */
     public function pending(): static
     {
-        return $this->state(['approved' => 0, 'rejected' => 0]);
+        return $this->state(['status' => 'pending']);
     }
 
     public function rejected(): static
     {
-        return $this->state(['approved' => 0, 'rejected' => 1]);
+        return $this->state(['status' => 'rejected']);
     }
 }

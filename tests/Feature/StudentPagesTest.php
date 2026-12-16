@@ -232,8 +232,8 @@ class StudentPagesTest extends TestCase
     public static function decisions(): array
     {
         return [
-            'aprovar' => ['1', ['approved' => 1, 'rejected' => 0]],
-            'rejeitar' => ['0', ['approved' => 0, 'rejected' => 1]],
+            'aprovar' => ['1', ['status' => 'approved']],
+            'rejeitar' => ['0', ['status' => 'rejected']],
         ];
     }
 
@@ -276,7 +276,7 @@ class StudentPagesTest extends TestCase
             ->assertSee('Students waiting for their approval to access Library')
             ->assertDontSee('alert-success', false);
 
-        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 1, 'rejected' => 0]);
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'status' => 'approved']);
     }
 
     public function test_deciding_an_unknown_or_non_numeric_student_shows_the_error_on_the_page(): void
@@ -310,7 +310,7 @@ class StudentPagesTest extends TestCase
             ->assertSee('<td>'.$student->student_id.'</td>', false)
             ->assertDontSee('alert-success', false);
 
-        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'approved' => 0, 'rejected' => 0]);
+        $this->assertDatabaseHas('students', ['student_id' => $student->student_id, 'status' => 'pending']);
     }
 
     // C7: a lista de aprovados saiu do layout antigo do painel para o x-layouts.panel.
