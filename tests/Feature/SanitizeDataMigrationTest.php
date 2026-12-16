@@ -59,6 +59,7 @@ class SanitizeDataMigrationTest extends TestCase
             'category_id' => $bookCatId,
             'added_by' => $userId,
         ]);
+
         $validCopyId = DB::table('book_issue')->insertGetId([
             'book_id' => $validBookId,
             'available_status' => 1,
@@ -85,8 +86,8 @@ class SanitizeDataMigrationTest extends TestCase
             'return_time' => null,
         ]);
 
-        Schema::withoutForeignKeyConstraints(function () use ($userId, $validStudentId, $branchId) {
-            DB::table('books')->insert([
+        Schema::withoutForeignKeyConstraints(function () use ($userId, $validCopyId, $validStudentId, $studentCatId) {
+            $orphanBookId = DB::table('books')->insertGetId([
                 'title' => 'Orphan Book',
                 'author' => 'Unknown',
                 'description' => 'Orphan',
@@ -94,24 +95,43 @@ class SanitizeDataMigrationTest extends TestCase
                 'added_by' => $userId,
             ]);
 
+            $copyOfOrphanBookId = DB::table('book_issue')->insertGetId([
+                'book_id' => $orphanBookId,
+                'available_status' => 1,
+                'added_by' => $userId,
+            ]);
             DB::table('book_issue')->insert([
                 'book_id' => 99999,
                 'available_status' => 1,
                 'added_by' => $userId,
             ]);
 
-            DB::table('students')->insert([
+            $orphanStudentId = DB::table('students')->insertGetId([
                 'first_name' => 'Orphan',
                 'last_name' => 'Student',
                 'status' => 'approved',
-                'category' => 99999,
+                'category' => $studentCatId,
                 'roll_num' => '1002',
-                'branch' => $branchId,
+                'branch' => 127,
                 'year' => 2024,
                 'books_issued' => 0,
                 'email_id' => 'orphan@example.com',
             ]);
 
+            DB::table('book_issue_log')->insert([
+                'book_issue_id' => $copyOfOrphanBookId,
+                'student_id' => $validStudentId,
+                'issue_by' => $userId,
+                'issued_at' => now(),
+                'return_time' => null,
+            ]);
+            DB::table('book_issue_log')->insert([
+                'book_issue_id' => $validCopyId,
+                'student_id' => $orphanStudentId,
+                'issue_by' => $userId,
+                'issued_at' => now(),
+                'return_time' => null,
+            ]);
             DB::table('book_issue_log')->insert([
                 'book_issue_id' => 99999,
                 'student_id' => $validStudentId,
@@ -122,7 +142,9 @@ class SanitizeDataMigrationTest extends TestCase
         });
 
         $migration = require database_path('migrations/2026_12_13_000001_sanitize_orphan_and_duplicate_records.php');
-        $migration->up();
+        // Em produção esta migration roda antes das chaves estrangeiras (E2);
+        // aqui as FKs já existem, então elas são desligadas durante a limpeza.
+        Schema::withoutForeignKeyConstraints(fn () => $migration->up());
 
         $this->assertSame(1, DB::table('books')->count());
         $this->assertSame(1, DB::table('book_issue')->count());
