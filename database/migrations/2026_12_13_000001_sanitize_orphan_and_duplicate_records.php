@@ -7,29 +7,32 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 1. Remove empréstimos órfãos (exemplar, estudante ou usuário inexistente).
-        DB::table('book_issue_log')
-            ->whereNotIn('book_issue_id', DB::table('book_issue')->select('issue_id'))
-            ->orWhereNotIn('student_id', DB::table('students')->select('student_id'))
-            ->orWhereNotIn('issue_by', DB::table('users')->select('id'))
+        // Ordem dos pais para os filhos, para que a remoção de um pai órfão
+        // também limpe seus filhos na sequência.
+
+        // 1. Remove estudantes órfãos (curso ou categoria inexistente).
+        DB::table('students')
+            ->whereNotIn('branch', DB::table('branches')->select('id'))
+            ->orWhereNotIn('category', DB::table('student_categories')->select('cat_id'))
             ->delete();
 
-        // 2. Remove exemplares órfãos (livro ou usuário inexistente).
-        DB::table('book_issue')
-            ->whereNotIn('book_id', DB::table('books')->select('book_id'))
-            ->orWhereNotIn('added_by', DB::table('users')->select('id'))
-            ->delete();
-
-        // 3. Remove livros órfãos (categoria ou usuário inexistente).
+        // 2. Remove livros órfãos (categoria ou usuário inexistente).
         DB::table('books')
             ->whereNotIn('category_id', DB::table('book_categories')->select('id'))
             ->orWhereNotIn('added_by', DB::table('users')->select('id'))
             ->delete();
 
-        // 4. Remove estudantes órfãos (curso ou categoria inexistente).
-        DB::table('students')
-            ->whereNotIn('branch', DB::table('branches')->select('id'))
-            ->orWhereNotIn('category', DB::table('student_categories')->select('cat_id'))
+        // 3. Remove exemplares órfãos (livro ou usuário inexistente).
+        DB::table('book_issue')
+            ->whereNotIn('book_id', DB::table('books')->select('book_id'))
+            ->orWhereNotIn('added_by', DB::table('users')->select('id'))
+            ->delete();
+
+        // 4. Remove empréstimos órfãos (exemplar, estudante ou usuário inexistente).
+        DB::table('book_issue_log')
+            ->whereNotIn('book_issue_id', DB::table('book_issue')->select('issue_id'))
+            ->orWhereNotIn('student_id', DB::table('students')->select('student_id'))
+            ->orWhereNotIn('issue_by', DB::table('users')->select('id'))
             ->delete();
 
         // 5. Desduplica usernames repetidos em users, preservando o menor id.

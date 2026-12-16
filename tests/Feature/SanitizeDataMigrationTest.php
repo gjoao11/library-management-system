@@ -40,7 +40,7 @@ class SanitizeDataMigrationTest extends TestCase
             'category_id' => $bookCatId,
             'added_by' => $userId,
         ]);
-        DB::table('books')->insert([
+        $orphanBookId = DB::table('books')->insertGetId([
             'title' => 'Orphan Book',
             'author' => 'Unknown',
             'description' => 'Orphan',
@@ -50,6 +50,11 @@ class SanitizeDataMigrationTest extends TestCase
 
         $validCopyId = DB::table('book_issue')->insertGetId([
             'book_id' => $validBookId,
+            'available_status' => 1,
+            'added_by' => $userId,
+        ]);
+        $copyOfOrphanBookId = DB::table('book_issue')->insertGetId([
+            'book_id' => $orphanBookId,
             'available_status' => 1,
             'added_by' => $userId,
         ]);
@@ -71,14 +76,14 @@ class SanitizeDataMigrationTest extends TestCase
             'books_issued' => 0,
             'email_id' => 'ana@example.com',
         ]);
-        DB::table('students')->insert([
+        $orphanStudentId = DB::table('students')->insertGetId([
             'first_name' => 'Orphan',
             'last_name' => 'Student',
             'approved' => 1,
             'rejected' => 0,
-            'category' => 99999,
+            'category' => $studentCatId,
             'roll_num' => '1002',
-            'branch' => $branchId,
+            'branch' => 99999,
             'year' => 2024,
             'books_issued' => 0,
             'email_id' => 'orphan@example.com',
@@ -87,6 +92,20 @@ class SanitizeDataMigrationTest extends TestCase
         DB::table('book_issue_log')->insert([
             'book_issue_id' => $validCopyId,
             'student_id' => $validStudentId,
+            'issue_by' => $userId,
+            'issued_at' => (string) time(),
+            'return_time' => '0',
+        ]);
+        DB::table('book_issue_log')->insert([
+            'book_issue_id' => $copyOfOrphanBookId,
+            'student_id' => $validStudentId,
+            'issue_by' => $userId,
+            'issued_at' => (string) time(),
+            'return_time' => '0',
+        ]);
+        DB::table('book_issue_log')->insert([
+            'book_issue_id' => $validCopyId,
+            'student_id' => $orphanStudentId,
             'issue_by' => $userId,
             'issued_at' => (string) time(),
             'return_time' => '0',
