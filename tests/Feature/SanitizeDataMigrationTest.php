@@ -65,8 +65,8 @@ class SanitizeDataMigrationTest extends TestCase
             'book_issue_id' => $validCopyId,
             'student_id' => $validStudentId,
             'issue_by' => $userId,
-            'issued_at' => (string) time(),
-            'return_time' => '0',
+            'issued_at' => now(),
+            'return_time' => null,
         ]);
 
         Schema::withoutForeignKeyConstraints(function () use ($userId, $validCopyId, $validStudentId, $studentCatId) {
@@ -106,22 +106,22 @@ class SanitizeDataMigrationTest extends TestCase
                 'book_issue_id' => $copyOfOrphanBookId,
                 'student_id' => $validStudentId,
                 'issue_by' => $userId,
-                'issued_at' => (string) time(),
-                'return_time' => '0',
+                'issued_at' => now(),
+                'return_time' => null,
             ]);
             DB::table('book_issue_log')->insert([
                 'book_issue_id' => $validCopyId,
                 'student_id' => $orphanStudentId,
                 'issue_by' => $userId,
-                'issued_at' => (string) time(),
-                'return_time' => '0',
+                'issued_at' => now(),
+                'return_time' => null,
             ]);
             DB::table('book_issue_log')->insert([
                 'book_issue_id' => 99999,
                 'student_id' => $validStudentId,
                 'issue_by' => $userId,
-                'issued_at' => (string) time(),
-                'return_time' => '0',
+                'issued_at' => now(),
+                'return_time' => null,
             ]);
         });
 

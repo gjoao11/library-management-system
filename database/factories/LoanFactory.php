@@ -15,8 +15,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * LogController@store, o exemplar deve estar indisponível e o
  * books_issued do estudante incrementado (ver o seeder).
  *
- * issued_at e return_time são strings com timestamp Unix;
- * return_time '0' significa "não devolvido".
+ * issued_at e return_time são timestamps;
+ * return_time nulo significa "não devolvido".
  *
  * @extends Factory<Loan>
  */
@@ -28,8 +28,8 @@ class LoanFactory extends Factory
             'book_issue_id' => BookCopy::factory()->unavailable(),
             'student_id' => Student::factory(),
             'issue_by' => User::factory(),
-            'issued_at' => (string) time(),
-            'return_time' => '0',
+            'issued_at' => now(),
+            'return_time' => null,
         ];
     }
 }

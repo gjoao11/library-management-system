@@ -61,7 +61,7 @@ class CopyDetailsServiceTest extends TestCase
     public function test_returned_loans_are_ignored(): void
     {
         $copy = BookCopy::factory()->unavailable()->create();
-        Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => (string) time()]);
+        Loan::factory()->create(['book_issue_id' => $copy->issue_id, 'return_time' => now()]);
         $current = Loan::factory()->create(['book_issue_id' => $copy->issue_id]);
 
         $details = (new CopyDetailsService)->show($copy->issue_id);

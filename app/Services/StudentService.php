@@ -6,7 +6,7 @@ use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\Loan;
 use App\Models\Student;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 class StudentService
 {
@@ -63,11 +63,11 @@ class StudentService
      * devolvidos e ordenava por created_at, que é sempre nulo. Se o exemplar
      * ou o livro não existir mais, o nome fica nulo.
      */
-    private function issuedBooks(int|string $id, int $booksIssued): Collection
+    private function issuedBooks(int|string $id, int $booksIssued): SupportCollection
     {
         $issuedBooks = Loan::select('book_issue_id', 'issued_at')
             ->where('student_id', '=', $id)
-            ->where('return_time', '=', 0)
+            ->whereNull('return_time')
             ->orderBy('issued_at', 'desc')
             ->take($booksIssued)
             ->get();
@@ -81,11 +81,12 @@ class StudentService
         $titleByBook = Book::whereIn('book_id', $bookIdByIssue->values())
             ->pluck('title', 'book_id');
 
-        foreach ($issuedBooks as $issuedBook) {
-            $issuedBook->name = $titleByBook[$bookIdByIssue[$issuedBook->book_issue_id] ?? null] ?? null;
-            $issuedBook->issued_at = date('d-M', $issuedBook->issued_at);
-        }
-
-        return $issuedBooks;
+        return $issuedBooks->map(function (Loan $issuedBook) use ($bookIdByIssue, $titleByBook) {
+            return (object) [
+                'book_issue_id' => $issuedBook->book_issue_id,
+                'issued_at' => $issuedBook->issued_at->format('d-M'),
+                'name' => $titleByBook[$bookIdByIssue[$issuedBook->book_issue_id] ?? null] ?? null,
+            ];
+        });
     }
 }

@@ -56,8 +56,8 @@ class ForeignKeysMigrationTest extends TestCase
             'book_issue_id' => 99999,
             'student_id' => $student->student_id,
             'issue_by' => $user->id,
-            'issued_at' => (string) time(),
-            'return_time' => '0',
+            'issued_at' => now(),
+            'return_time' => null,
         ]);
     }
 

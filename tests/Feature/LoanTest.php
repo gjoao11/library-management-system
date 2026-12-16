@@ -50,7 +50,7 @@ class LoanTest extends TestCase
         $this->assertDatabaseHas('book_issue_log', [
             'book_issue_id' => $copy->issue_id,
             'student_id' => $student->student_id,
-            'return_time' => '0',
+            'return_time' => null,
         ]);
         $this->assertSame(0, $copy->fresh()->available_status);
         $this->assertSame(1, $student->fresh()->books_issued);
@@ -167,7 +167,7 @@ class LoanTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertSessionMissing('return_error');
 
-        $this->assertNotSame('0', $log->fresh()->return_time);
+        $this->assertNotNull($log->fresh()->return_time);
         $this->assertSame(1, BookCopy::find($log->book_issue_id)->available_status);
         $this->assertSame(0, $student->fresh()->books_issued);
     }
@@ -176,7 +176,7 @@ class LoanTest extends TestCase
     {
         $student = $this->student();
         $available = BookCopy::factory()->create();
-        $returned = Loan::factory()->create(['student_id' => $student->student_id, 'return_time' => '1700000000']);
+        $returned = Loan::factory()->create(['student_id' => $student->student_id, 'return_time' => '2023-11-14 22:13:20']);
 
         foreach ([$available->issue_id, $returned->book_issue_id, 999] as $copyId) {
             $this->returnCopy(['bookID' => $copyId])
@@ -187,7 +187,7 @@ class LoanTest extends TestCase
                 ->assertSessionHasNoErrors();
         }
 
-        $this->assertSame('1700000000', $returned->fresh()->return_time);
+        $this->assertSame('2023-11-14 22:13:20', $returned->fresh()->return_time->format('Y-m-d H:i:s'));
         $this->assertSame(1, $available->fresh()->available_status);
     }
 
@@ -216,7 +216,7 @@ class LoanTest extends TestCase
             ->assertSessionMissing('return_error')
             ->assertSessionMissing('return_success');
 
-        $this->assertSame('0', $log->fresh()->return_time);
+        $this->assertNull($log->fresh()->return_time);
         $this->assertSame(1, $student->fresh()->books_issued);
     }
 
@@ -231,7 +231,7 @@ class LoanTest extends TestCase
             ->assertSessionHas('return_success', 'Successfully returned')
             ->assertSessionHasNoErrors();
 
-        $this->assertNotSame('0', $log->fresh()->return_time);
+        $this->assertNotNull($log->fresh()->return_time);
         $this->assertSame(1, BookCopy::find(7)->available_status);
     }
 
@@ -251,7 +251,7 @@ class LoanTest extends TestCase
         $this->post("/issue-log/{$log->book_issue_id}/return")->assertNotFound();
         $this->get('/issue-log/return')->assertMethodNotAllowed();
 
-        $this->assertSame('0', $log->fresh()->return_time);
+        $this->assertNull($log->fresh()->return_time);
     }
 
     public function test_loan_forms_require_a_csrf_token(): void
@@ -272,7 +272,7 @@ class LoanTest extends TestCase
         $this->post('/issue-log/return', ['data' => ['bookID' => $log->book_issue_id]])->assertStatus(419);
 
         $this->assertDatabaseCount('book_issue_log', 1);
-        $this->assertSame('0', $log->fresh()->return_time);
+        $this->assertNull($log->fresh()->return_time);
     }
 
     public function test_loan_forms_redirect_visitors_to_sign_in(): void
@@ -286,7 +286,7 @@ class LoanTest extends TestCase
         $this->returnCopy(['bookID' => $log->book_issue_id])->assertRedirect('/sign-in');
 
         $this->assertDatabaseCount('book_issue_log', 1);
-        $this->assertSame('0', $log->fresh()->return_time);
+        $this->assertNull($log->fresh()->return_time);
     }
 
     public function test_get_edit_no_longer_returns_copy(): void
@@ -297,7 +297,7 @@ class LoanTest extends TestCase
         $this->ajax()->get("/issue-log/{$log->book_issue_id}/edit")
             ->assertNotFound();
 
-        $this->assertSame('0', $log->fresh()->return_time);
+        $this->assertNull($log->fresh()->return_time);
     }
 
     public static function removedResourceRoutes(): array
@@ -355,9 +355,9 @@ class LoanTest extends TestCase
         $log = Loan::factory()->create([
             'book_issue_id' => $copy->issue_id,
             'student_id' => $student->student_id,
-            'issued_at' => (string) strtotime('2026-11-20 12:00:00 UTC'),
+            'issued_at' => '2026-11-20 12:00:00',
         ]);
-        $returned = Loan::factory()->create(['student_id' => $student->student_id, 'return_time' => (string) time()]);
+        $returned = Loan::factory()->create(['student_id' => $student->student_id, 'return_time' => now()]);
 
         $response = $this->get('/currently-issued')
             ->assertOk()
@@ -373,9 +373,9 @@ class LoanTest extends TestCase
     {
         $this->withoutVite();
         $student = $this->student();
-        $old = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-10-01 12:00:00 UTC')]);
-        $new = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-12-01 12:00:00 UTC')]);
-        $middle = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => (string) strtotime('2026-11-01 12:00:00 UTC')]);
+        $old = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '2026-10-01 12:00:00']);
+        $new = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '2026-12-01 12:00:00']);
+        $middle = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '2026-11-01 12:00:00']);
 
         $response = $this->get('/currently-issued')
             ->assertOk()
@@ -404,8 +404,8 @@ class LoanTest extends TestCase
     {
         $this->withoutVite();
         $student = $this->student(['first_name' => 'Ana', 'last_name' => 'Souza']);
-        $withoutBook = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000002']);
-        $withoutCopy = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '1700000001']);
+        $withoutBook = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '2023-11-14 22:13:22']);
+        $withoutCopy = Loan::factory()->create(['student_id' => $student->student_id, 'issued_at' => '2023-11-14 22:13:21']);
         Schema::withoutForeignKeyConstraints(function () use ($withoutBook, $withoutCopy) {
             Book::whereKey(BookCopy::find($withoutBook->book_issue_id)->book_id)->delete();
             BookCopy::whereKey($withoutCopy->book_issue_id)->delete();
@@ -445,7 +445,7 @@ class LoanTest extends TestCase
         $this->withoutVite();
         $student = $this->student();
         $logs = Loan::factory()->count(21)
-            ->sequence(fn ($sequence) => ['issued_at' => (string) (1700000000 - $sequence->index)])
+            ->sequence(fn ($sequence) => ['issued_at' => now()->subSeconds($sequence->index)])
             ->create(['student_id' => $student->student_id]);
 
         $firstPage = $this->get('/currently-issued')
@@ -464,7 +464,7 @@ class LoanTest extends TestCase
         // Empréstimos do mesmo segundo: o id desempata, e nenhum some nem se repete entre as páginas.
         $this->withoutVite();
         $student = $this->student();
-        $logs = Loan::factory()->count(21)->create(['student_id' => $student->student_id, 'issued_at' => '1700000000']);
+        $logs = Loan::factory()->count(21)->create(['student_id' => $student->student_id, 'issued_at' => '2023-11-14 22:13:20']);
 
         $newestFirst = $logs->reverse()->pluck('id');
         $this->assertSame($newestFirst->take(20)->all(), $this->listedIds($this->get('/currently-issued')->assertOk()));

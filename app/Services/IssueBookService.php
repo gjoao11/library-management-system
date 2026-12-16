@@ -49,8 +49,8 @@ class IssueBookService
             $log->book_issue_id = $issueId;
             $log->student_id = $studentId;
             $log->issue_by = Auth::id();
-            $log->issued_at = time();
-            $log->return_time = 0;
+            $log->issued_at = now();
+            $log->return_time = null;
             $log->save();
 
             // mudando a disponibilidade do exemplar
@@ -66,16 +66,16 @@ class IssueBookService
     public function returnCopy(int $issueId): void
     {
         DB::transaction(function () use ($issueId) {
-            $log = Loan::where([
-                'book_issue_id' => $issueId,
-                'return_time' => 0,
-            ])->lockForUpdate()->first();
+            $log = Loan::where('book_issue_id', $issueId)
+                ->whereNull('return_time')
+                ->lockForUpdate()
+                ->first();
 
             if (! $log) {
                 throw new DomainNotFoundException('Invalid Book ID entered or book already returned');
             }
 
-            $log->return_time = time();
+            $log->return_time = now();
             $log->save();
 
             $student = Student::lockForUpdate()->find($log->student_id);

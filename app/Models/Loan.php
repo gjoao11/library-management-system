@@ -11,6 +11,14 @@ class Loan extends Model
 
     protected $fillable = ['book_issue_id', 'student_id', 'issue_by', 'issued_at', 'return_time'];
 
+    protected function casts(): array
+    {
+        return [
+            'issued_at' => 'datetime',
+            'return_time' => 'datetime',
+        ];
+    }
+
     public $timestamps = false;
 
     protected $table = 'book_issue_log';
