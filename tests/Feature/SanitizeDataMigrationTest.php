@@ -83,7 +83,7 @@ class SanitizeDataMigrationTest extends TestCase
             'rejected' => 0,
             'category' => $studentCatId,
             'roll_num' => '1002',
-            'branch' => 99999,
+            'branch' => 127,
             'year' => 2024,
             'books_issued' => 0,
             'email_id' => 'orphan@example.com',
