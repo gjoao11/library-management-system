@@ -8,6 +8,7 @@ use App\Models\BookCopy;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -119,7 +120,7 @@ class HomePageTest extends TestCase
         $this->actingAsLibrarian();
         Book::factory()->create(['title' => 'Iracema']);
         BookCopy::factory()->create(['issue_id' => 7]);
-        Student::factory()->create(['student_id' => 7, 'branch' => 0]);
+        Student::factory()->create(['student_id' => 7]);
 
         $this->get("/?{$query}")
             ->assertOk()
@@ -225,7 +226,7 @@ class HomePageTest extends TestCase
     {
         // Até o C11, GET /student/7abc mostrava o aluno 7 (o MySQL convertia o texto).
         $this->actingAsLibrarian();
-        Student::factory()->create(['student_id' => 7, 'branch' => 0, 'first_name' => 'Iracema']);
+        Student::factory()->create(['student_id' => 7, 'first_name' => 'Iracema']);
 
         $this->get('/?student='.rawurlencode($id))
             ->assertOk()
@@ -239,7 +240,7 @@ class HomePageTest extends TestCase
         // Como a rota antiga ([0-9]+) e o ctype_digit do C8: "007" continua achando o 7.
         $this->actingAsLibrarian();
         BookCopy::factory()->create(['issue_id' => 7, 'book_id' => Book::factory()->create(['title' => 'Iracema'])->book_id]);
-        Student::factory()->create(['student_id' => 7, 'branch' => 0, 'first_name' => 'Moacir']);
+        Student::factory()->create(['student_id' => 7, 'first_name' => 'Moacir']);
 
         $this->get('/?issue=007')->assertOk()->assertSee('<dd>Iracema</dd>', false);
         $this->get('/?student=007')->assertOk()->assertSee('<dd>7</dd>', false)->assertSee('Moacir');
@@ -249,7 +250,7 @@ class HomePageTest extends TestCase
     {
         $this->actingAsLibrarian();
         $copy = BookCopy::factory()->create();
-        Book::whereKey($copy->book_id)->delete();
+        Schema::withoutForeignKeyConstraints(fn () => Book::whereKey($copy->book_id)->delete());
 
         $this->get("/?issue={$copy->issue_id}")
             ->assertOk()

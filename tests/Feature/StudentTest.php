@@ -9,6 +9,7 @@ use App\Models\Loan;
 use App\Models\Student;
 use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -187,7 +188,7 @@ class StudentTest extends TestCase
 
         $this->studentPage($student)->assertSeeInOrder([
             'Student Details', 'Student ID</dt>', '<dd>'.$student->student_id.'</dd>', 'Name of Student</dt>', '<dd>Ana Souza</dd>',
-            'Student Category</dt>', 'Email ID</dt>', '<dd>'.$student->email_id.'</dd>', 'Roll Number</dt>', '<dd>1001//24</dd>',
+            'Student Category</dt>', 'Email ID</dt>', '<dd>'.$student->email_id.'</dd>', 'Roll Number</dt>', '<dd>1001/'.Branch::findOrFail($student->branch)->branch.'/24</dd>',
             'Number of Books Issued</dt>', "Issued Books' Details", 'Issue ID</dt>', 'Name of Book</dt>', 'Issued On</dt>',
         ], false);
     }
@@ -237,7 +238,10 @@ class StudentTest extends TestCase
         // A8: antes era erro 500 ao ler o nome de uma relação nula; os nomes ficam em branco.
         $this->actingAsLibrarian();
         $student = $this->studentWithoutBranch(['approved' => 0, 'roll_num' => '1001']);
-        StudentCategory::whereKey($student->category)->delete();
+        Schema::withoutForeignKeyConstraints(function () use ($student) {
+            Branch::whereKey($student->branch)->delete();
+            StudentCategory::whereKey($student->category)->delete();
+        });
 
         $this->studentPage($student)
             ->assertSee('<dd></dd>', false)
@@ -483,6 +487,6 @@ class StudentTest extends TestCase
     // O curso de students é tinyint, e o auto incremento do MySQL não volta entre os testes.
     private function studentWithoutBranch(array $attributes = []): Student
     {
-        return Student::factory()->create(['branch' => 0] + $attributes);
+        return Student::factory()->create($attributes);
     }
 }

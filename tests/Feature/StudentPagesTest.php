@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Student;
 use App\Models\StudentCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -167,7 +168,7 @@ class StudentPagesTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $branch = Branch::factory()->create();
-        Student::factory()->pending()->create(['branch' => 0, 'first_name' => 'Outrocurso']);
+        Student::factory()->pending()->create(['first_name' => 'Outrocurso']);
         Student::factory()->create(['branch' => $branch->id, 'first_name' => 'Aprovado']);
 
         $this->get('/students-for-approval?branch='.$branch->id)
@@ -196,8 +197,10 @@ class StudentPagesTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $student = Student::factory()->pending()->create(['roll_num' => '77', 'year' => 2025]);
-        Branch::whereKey($student->branch)->delete();
-        StudentCategory::whereKey($student->category)->delete();
+        Schema::withoutForeignKeyConstraints(function () use ($student) {
+            Branch::whereKey($student->branch)->delete();
+            StudentCategory::whereKey($student->category)->delete();
+        });
 
         $this->get('/students-for-approval')
             ->assertOk()
@@ -467,8 +470,10 @@ class StudentPagesTest extends TestCase
         $this->withoutVite();
         $this->actingAsLibrarian();
         $student = Student::factory()->create(['roll_num' => '77', 'year' => 2025]);
-        Branch::whereKey($student->branch)->delete();
-        StudentCategory::whereKey($student->category)->delete();
+        Schema::withoutForeignKeyConstraints(function () use ($student) {
+            Branch::whereKey($student->branch)->delete();
+            StudentCategory::whereKey($student->category)->delete();
+        });
 
         $this->get('/registered-students')
             ->assertOk()

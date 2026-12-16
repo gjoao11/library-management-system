@@ -11,6 +11,7 @@ use App\Models\StudentCategory;
 use App\Services\StudentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class StudentServiceTest extends TestCase
@@ -80,7 +81,7 @@ class StudentServiceTest extends TestCase
     {
         // A8: antes era erro 500 ao procurar o título de um exemplar apagado.
         $student = $this->approvedStudentWithLoans(1);
-        BookCopy::query()->delete();
+        Schema::withoutForeignKeyConstraints(fn () => BookCopy::query()->delete());
 
         $issued = app(StudentService::class)->show($student->student_id)->issued_books;
 

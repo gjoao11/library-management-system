@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\StudentCategory;
 use App\Services\IssueBookService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class IssueBookServiceTest extends TestCase
@@ -70,7 +71,7 @@ class IssueBookServiceTest extends TestCase
     {
         // A9: antes o firstOrFail lançava a ModelNotFoundException do Laravel.
         $student = Student::factory()->create();
-        StudentCategory::whereKey($student->category)->delete();
+        Schema::withoutForeignKeyConstraints(fn () => StudentCategory::whereKey($student->category)->delete());
         $copy = BookCopy::factory()->create();
 
         $this->expectException(DomainNotFoundException::class);
