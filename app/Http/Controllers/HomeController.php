@@ -29,7 +29,7 @@ class HomeController extends BaseController
         if ($open === 'book') {
             $data['books'] = Book::select('book_id', 'title', 'author', 'description', 'category_id')
                 ->search($term)
-                ->withExists(['copies as availability' => fn ($query) => $query->where('available_status', 1)])
+                ->withExists(['copies as availability' => fn ($query) => $query->available()])
                 ->orderBy('book_id')
                 ->paginate(20)
                 ->withQueryString();

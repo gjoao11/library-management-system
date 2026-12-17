@@ -40,7 +40,6 @@ class ForeignKeysMigrationTest extends TestCase
 
         DB::table('book_issue')->insert([
             'book_id' => 99999,
-            'available_status' => 1,
             'added_by' => $user->id,
         ]);
     }
@@ -73,7 +72,6 @@ class ForeignKeysMigrationTest extends TestCase
             'roll_num' => '1001',
             'branch' => 99999,
             'year' => 2024,
-            'books_issued' => 0,
             'email_id' => 'ana@example.com',
         ]);
     }

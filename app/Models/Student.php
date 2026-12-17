@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Models\Concerns\Filterable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Student extends Model
 {
@@ -35,6 +37,24 @@ class Student extends Model
     public function studentCategory(): BelongsTo
     {
         return $this->belongsTo(StudentCategory::class, 'category', 'cat_id');
+    }
+
+    /**
+     * Empréstimos que o estudante ainda não devolveu (return_time nulo).
+     */
+    public function openLoans(): HasMany
+    {
+        return $this->hasMany(Loan::class, 'student_id', 'student_id')->whereNull('return_time');
+    }
+
+    /**
+     * Quantos livros estão com o estudante. Até o E7 era uma coluna mantida à
+     * mão; agora é a contagem dos empréstimos em aberto. Nas listas, use
+     * withCount('openLoans as books_issued') para contar numa consulta só.
+     */
+    protected function booksIssued(): Attribute
+    {
+        return Attribute::get(fn ($value) => (int) ($value ?? $this->openLoans()->count()));
     }
 
     /**

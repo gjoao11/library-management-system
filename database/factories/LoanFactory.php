@@ -11,9 +11,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * Registro de empréstimo (tabela book_issue_log).
  *
- * Só cria o registro. Para reproduzir o efeito completo do
- * LogController@store, o exemplar deve estar indisponível e o
- * books_issued do estudante incrementado (ver o seeder).
+ * É o efeito completo do empréstimo: desde o E7, o exemplar fica
+ * indisponível e conta para o estudante só por existir o registro em aberto.
  *
  * issued_at e return_time são timestamps;
  * return_time nulo significa "não devolvido".
@@ -25,7 +24,7 @@ class LoanFactory extends Factory
     public function definition(): array
     {
         return [
-            'book_issue_id' => BookCopy::factory()->unavailable(),
+            'book_issue_id' => BookCopy::factory(),
             'student_id' => Student::factory(),
             'issue_by' => User::factory(),
             'issued_at' => now(),

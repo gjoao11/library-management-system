@@ -12,13 +12,14 @@ class CopyDetailsService
     // Ficha do "Find Book Issue": exemplar, livro e, se emprestado, o estudante.
     public function show(int|string $issueId): array
     {
-        $issue = BookCopy::with('book.category')->find($issueId);
+        $issue = BookCopy::with('book.category', 'currentLoan')->find($issueId);
         if ($issue === null || $issue->book === null) {
             throw new DomainNotFoundException('Invalid Book ID');
         }
 
         $details = $issue->attributesToArray();
-        $details['available_status'] = (bool) $issue->available_status;
+        // Disponível = sem empréstimo em aberto (E7; antes era a coluna available_status).
+        $details['available_status'] = $issue->currentLoan === null;
         $details['book_name'] = $issue->book->title;
         $details['author'] = $issue->book->author;
         $details['category'] = $issue->book->category?->category;
@@ -27,8 +28,8 @@ class CopyDetailsService
             return $details;
         }
 
-        $issue->load('currentLoan.student.studentBranch', 'currentLoan.student.studentCategory');
-        $student = $issue->currentLoan?->student;
+        $issue->currentLoan->load('student.studentBranch', 'student.studentCategory');
+        $student = $issue->currentLoan->student;
         if ($student !== null) {
             $details['student'] = $this->studentSummary($student);
         }
