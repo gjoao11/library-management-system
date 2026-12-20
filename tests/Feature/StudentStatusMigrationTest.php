@@ -28,7 +28,6 @@ class StudentStatusMigrationTest extends TestCase
             'roll_num' => '1001',
             'branch' => $branch->id,
             'year' => 2024,
-            'books_issued' => 0,
             'email_id' => 'ana@example.com',
         ]);
     }

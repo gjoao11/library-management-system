@@ -54,7 +54,6 @@ class DatabaseSeeder extends Seeder
                 for ($i = 0; $i < $copies; $i++) {
                     DB::table('book_issue')->insert([
                         'book_id' => $book['book_id'],
-                        'available_status' => 1,
                         'added_by' => $userId,
                     ] + $timestamps);
                 }
@@ -67,16 +66,18 @@ class DatabaseSeeder extends Seeder
 
                 DB::table('students')->insert($student + [
                     'status' => $status,
-                    'books_issued' => 0,
                 ] + $timestamps);
             }
 
-            // Empréstimos em andamento: mesmo efeito do LogController@store
-            // (log + exemplar indisponível + contador do estudante).
+            // Empréstimos em andamento: o registro em aberto basta. O exemplar
+            // fica indisponível e conta para o estudante a partir dele (E7).
             foreach ($data['loans'] as $loan) {
                 $issueId = DB::table('book_issue')
                     ->where('book_id', $loan['book_id'])
-                    ->where('available_status', 1)
+                    ->whereNotExists(fn ($query) => $query->select(DB::raw(1))
+                        ->from('book_issue_log')
+                        ->whereColumn('book_issue_log.book_issue_id', 'book_issue.issue_id')
+                        ->whereNull('book_issue_log.return_time'))
                     ->orderBy('issue_id')
                     ->value('issue_id');
 
@@ -87,9 +88,6 @@ class DatabaseSeeder extends Seeder
                     'issued_at' => now()->subDays($loan['days_ago']),
                     'return_time' => null,
                 ] + $timestamps);
-
-                DB::table('book_issue')->where('issue_id', $issueId)->update(['available_status' => 0]);
-                DB::table('students')->where('student_id', $loan['student_id'])->increment('books_issued');
             }
         });
     }

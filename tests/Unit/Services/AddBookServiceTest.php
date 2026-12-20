@@ -41,7 +41,7 @@ class AddBookServiceTest extends TestCase
         ]);
         $copies = BookCopy::where('book_id', $book->book_id)->get();
         $this->assertCount(3, $copies);
-        $this->assertSame([1], $copies->pluck('available_status')->unique()->values()->all());
+        $this->assertTrue($copies->every(fn (BookCopy $copy) => $copy->isAvailable()));
         $this->assertSame([$user->id], $copies->pluck('added_by')->unique()->values()->all());
     }
 

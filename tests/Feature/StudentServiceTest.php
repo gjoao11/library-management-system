@@ -20,11 +20,11 @@ class StudentServiceTest extends TestCase
 
     private function approvedStudentWithLoans(int $loans): Student
     {
-        $student = Student::factory()->create(['books_issued' => $loans]);
+        $student = Student::factory()->create();
 
         for ($i = 0; $i < $loans; $i++) {
             Loan::factory()->create([
-                'book_issue_id' => BookCopy::factory()->unavailable()->create([
+                'book_issue_id' => BookCopy::factory()->create([
                     'book_id' => Book::factory()->create(['title' => "Livro $i"])->book_id,
                 ])->issue_id,
                 'student_id' => $student->student_id,

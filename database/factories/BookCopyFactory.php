@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Book;
 use App\Models\BookCopy;
+use App\Models\Loan;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,17 +20,20 @@ class BookCopyFactory extends Factory
     {
         return [
             'book_id' => Book::factory(),
-            'available_status' => 1,
             'added_by' => User::factory(),
         ];
     }
 
     /**
-     * Exemplar emprestado (sem o registro em book_issue_log; para um
-     * empréstimo completo, use LogsFactory).
+     * Exemplar emprestado: cria um empréstimo em aberto para ele, com um
+     * estudante qualquer. Desde o E7 a disponibilidade vem dos empréstimos.
+     * Para escolher o estudante, crie o exemplar sem este estado e use o
+     * LoanFactory com o book_issue_id dele.
      */
     public function unavailable(): static
     {
-        return $this->state(['available_status' => 0]);
+        return $this->afterCreating(function (BookCopy $copy) {
+            Loan::factory()->create(['book_issue_id' => $copy->issue_id]);
+        });
     }
 }

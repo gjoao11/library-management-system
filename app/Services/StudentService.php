@@ -17,7 +17,8 @@ class StudentService
      */
     public function show(int|string $id): ?Student
     {
-        $student = Student::find($id);
+        // books_issued é a contagem dos empréstimos em aberto (E7).
+        $student = Student::withCount('openLoans as books_issued')->find($id);
         if ($student === null) {
             return null;
         }
@@ -51,24 +52,24 @@ class StudentService
 
         unset($student->status);
 
-        $student->issued_books = $this->issuedBooks($id, $student->books_issued);
+        $student->issued_books = $this->issuedBooks($id);
 
         return $student;
     }
 
     /**
-     * Empréstimos em aberto do estudante, do mais recente para o mais antigo,
-     * limitados ao books_issued. Até a fase A a consulta não filtrava os
-     * devolvidos e ordenava por created_at, que é sempre nulo. Se o exemplar
-     * ou o livro não existir mais, o nome fica nulo.
+     * Empréstimos em aberto do estudante, do mais recente para o mais antigo.
+     * Até a fase A a consulta não filtrava os devolvidos e ordenava por
+     * created_at, que é sempre nulo; até o E7 ela ainda era limitada ao
+     * contador books_issued, que agora é a contagem desses mesmos empréstimos.
+     * Se o exemplar ou o livro não existir mais, o nome fica nulo.
      */
-    private function issuedBooks(int|string $id, int $booksIssued): SupportCollection
+    private function issuedBooks(int|string $id): SupportCollection
     {
         $issuedBooks = Loan::select('book_issue_id', 'issued_at')
             ->where('student_id', '=', $id)
             ->whereNull('return_time')
             ->orderBy('issued_at', 'desc')
-            ->take($booksIssued)
             ->get();
 
         if ($issuedBooks->isEmpty()) {

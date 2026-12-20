@@ -30,20 +30,30 @@ class IssueBookService
             if (! $category) {
                 throw new DomainNotFoundException('Invalid Student Category');
             }
-            if ($student->books_issued >= $category->max_allowed) {
+            // A contagem vem dos empréstimos em aberto (E7). A leitura é travada
+            // para ver o último commit, e não o snapshot da transação: no
+            // REPEATABLE READ do MySQL uma leitura comum pode não enxergar um
+            // empréstimo gravado por outra transação depois do snapshot.
+            if ($student->openLoans()->lockForUpdate()->count() >= $category->max_allowed) {
                 throw new BusinessRuleException('Student cannot issue any more books');
             }
 
-            // Guard: exemplar existe e está disponível
+            // Guard: exemplar existe e está disponível. A linha do exemplar fica
+            // travada até o fim, então dois empréstimos dele não passam juntos.
+            // A checagem do empréstimo em aberto também é travada: a leitura de
+            // categoria acima já fixou o snapshot, e uma leitura comum aqui não
+            // veria o empréstimo de quem segurava a trava do exemplar antes.
             $copy = BookCopy::lockForUpdate()->find($issueId);
             if (! $copy) {
                 throw new DomainNotFoundException('Invalid Book Issue ID');
             }
-            if ($copy->available_status !== 1) {
+            if ($copy->currentLoan()->lockForUpdate()->exists()) {
                 throw new BusinessRuleException('Book not available for issue');
             }
 
-            // Emprestar: criar log, mudar disponibilidade e incrementar contador
+            // Emprestar: o registro do empréstimo é a única informação gravada.
+            // O número de livros do estudante e a disponibilidade do exemplar
+            // são calculados a partir dele.
             $log = new Loan;
 
             $log->book_issue_id = $issueId;
@@ -52,14 +62,6 @@ class IssueBookService
             $log->issued_at = now();
             $log->return_time = null;
             $log->save();
-
-            // mudando a disponibilidade do exemplar
-            $copy->available_status = 0;
-            $copy->save();
-
-            // aumentando número de livros emitidos pelo estudante
-            $student->books_issued = $student->books_issued + 1;
-            $student->save();
         });
     }
 
@@ -75,20 +77,10 @@ class IssueBookService
                 throw new DomainNotFoundException('Invalid Book ID entered or book already returned');
             }
 
+            // Fechar o empréstimo basta: o exemplar volta a ficar disponível e
+            // sai da contagem do estudante, porque os dois vêm dos empréstimos.
             $log->return_time = now();
             $log->save();
-
-            $student = Student::lockForUpdate()->find($log->student_id);
-            if ($student) {
-                $student->books_issued = $student->books_issued - 1;
-                $student->save();
-            }
-
-            $copy = BookCopy::lockForUpdate()->find($log->book_issue_id);
-            if ($copy) {
-                $copy->available_status = 1;
-                $copy->save();
-            }
         });
     }
 }

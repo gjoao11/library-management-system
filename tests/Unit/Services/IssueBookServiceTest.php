@@ -30,7 +30,7 @@ class IssueBookServiceTest extends TestCase
             'student_id' => $student->student_id,
             'return_time' => null,
         ]);
-        $this->assertSame(0, $copy->fresh()->available_status);
+        $this->assertFalse($copy->isAvailable());
         $this->assertSame(1, $student->fresh()->books_issued);
     }
 
@@ -82,7 +82,7 @@ class IssueBookServiceTest extends TestCase
     public function test_throws_when_student_reached_category_limit(): void
     {
         $category = StudentCategory::factory()->create(['max_allowed' => 2]);
-        $student = Student::factory()->create(['category' => $category->cat_id, 'books_issued' => 2]);
+        $student = Student::factory()->withOpenLoans(2)->create(['category' => $category->cat_id]);
         $copy = BookCopy::factory()->create();
 
         try {
@@ -92,8 +92,23 @@ class IssueBookServiceTest extends TestCase
             $this->assertSame('Student cannot issue any more books', $e->getMessage());
         }
 
-        $this->assertSame(1, $copy->fresh()->available_status);
-        $this->assertDatabaseCount('book_issue_log', 0);
+        $this->assertTrue($copy->isAvailable());
+        $this->assertDatabaseCount('book_issue_log', 2);
+    }
+
+    public function test_returned_loans_do_not_count_toward_the_limit(): void
+    {
+        // E7: o limite conta só os empréstimos em aberto.
+        $this->actingAsLibrarian();
+        $category = StudentCategory::factory()->create(['max_allowed' => 2]);
+        $student = Student::factory()->withOpenLoans(1)->create(['category' => $category->cat_id]);
+        Loan::factory()->count(3)->create(['student_id' => $student->student_id, 'return_time' => now()]);
+        $copy = BookCopy::factory()->create();
+
+        (new IssueBookService)->issue($copy->issue_id, $student->student_id);
+
+        $this->assertFalse($copy->isAvailable());
+        $this->assertSame(2, $student->fresh()->books_issued);
     }
 
     public function test_throws_when_copy_does_not_exist(): void
@@ -108,7 +123,7 @@ class IssueBookServiceTest extends TestCase
 
     public function test_throws_when_copy_is_unavailable(): void
     {
-        $student = Student::factory()->create(['books_issued' => 0]);
+        $student = Student::factory()->create();
         $copy = BookCopy::factory()->unavailable()->create();
 
         try {
@@ -119,18 +134,18 @@ class IssueBookServiceTest extends TestCase
         }
 
         $this->assertSame(0, $student->fresh()->books_issued);
-        $this->assertDatabaseCount('book_issue_log', 0);
+        $this->assertDatabaseCount('book_issue_log', 1);
     }
 
     public function test_returns_lent_copy(): void
     {
-        $student = Student::factory()->create(['books_issued' => 1]);
+        $student = Student::factory()->create();
         $log = Loan::factory()->create(['student_id' => $student->student_id]);
 
         (new IssueBookService)->returnCopy($log->book_issue_id);
 
         $this->assertNotNull($log->fresh()->return_time);
-        $this->assertSame(1, BookCopy::find($log->book_issue_id)->available_status);
+        $this->assertTrue(BookCopy::find($log->book_issue_id)->isAvailable());
         $this->assertSame(0, $student->fresh()->books_issued);
     }
 
