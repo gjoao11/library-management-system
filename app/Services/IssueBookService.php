@@ -30,19 +30,24 @@ class IssueBookService
             if (! $category) {
                 throw new DomainNotFoundException('Invalid Student Category');
             }
-            // A contagem vem dos empréstimos em aberto (E7). A linha do estudante
-            // está travada, então dois empréstimos dele não contam ao mesmo tempo.
-            if ($student->openLoans()->count() >= $category->max_allowed) {
+            // A contagem vem dos empréstimos em aberto (E7). A leitura é travada
+            // para ver o último commit, e não o snapshot da transação: no
+            // REPEATABLE READ do MySQL uma leitura comum pode não enxergar um
+            // empréstimo gravado por outra transação depois do snapshot.
+            if ($student->openLoans()->lockForUpdate()->count() >= $category->max_allowed) {
                 throw new BusinessRuleException('Student cannot issue any more books');
             }
 
             // Guard: exemplar existe e está disponível. A linha do exemplar fica
             // travada até o fim, então dois empréstimos dele não passam juntos.
+            // A checagem do empréstimo em aberto também é travada: a leitura de
+            // categoria acima já fixou o snapshot, e uma leitura comum aqui não
+            // veria o empréstimo de quem segurava a trava do exemplar antes.
             $copy = BookCopy::lockForUpdate()->find($issueId);
             if (! $copy) {
                 throw new DomainNotFoundException('Invalid Book Issue ID');
             }
-            if (! $copy->isAvailable()) {
+            if ($copy->currentLoan()->lockForUpdate()->exists()) {
                 throw new BusinessRuleException('Book not available for issue');
             }
 
